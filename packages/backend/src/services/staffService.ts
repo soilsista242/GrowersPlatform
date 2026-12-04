@@ -3,8 +3,8 @@ import { prisma } from '../lib/prisma';
 
 export const staffService = {
   async listFarms(params: any, userId: string) {
-    const page = Math.max(parseInt(params.page as string, 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(params.limit as string, 10) || 20, 1), 100);
+    const page = Math.max(parseInt(String(params.page ?? '1'), 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(String(params.limit ?? '20'), 10) || 20, 1), 100);
     const skip = (page - 1) * limit;
 
     const where: any = {};
@@ -81,8 +81,19 @@ export const staffService = {
 
     const followUp = await prisma.followUp.upsert({
       where: { farmId_staffId: { farmId, staffId } },
-      create: { farmId, staffId, nextAction: data.next_action ?? null, status: data.status, notes: data.notes ?? null },
-      update: { nextAction: data.next_action ?? null, status: data.status, notes: data.notes ?? null, updatedAt: new Date() },
+      create: {
+        farmId,
+        staffId,
+        nextAction: data.next_action ?? null,
+        status: data.status,
+        notes: data.notes ?? null,
+      },
+      update: {
+        nextAction: data.next_action ?? null,
+        status: data.status,
+        notes: data.notes ?? null,
+        updatedAt: new Date(),
+      },
     });
     return { follow_up: followUp };
   },

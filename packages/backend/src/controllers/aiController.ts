@@ -2,7 +2,12 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { aiService } from '../services/aiService';
-import { AIChatSchema, AIAnalyzePhotoSchema, AISummarizeFeedbackSchema, AISuggestNextActionSchema } from '@soilsista/shared';
+import {
+  AIChatSchema,
+  AIAnalyzePhotoSchema,
+  AISummarizeFeedbackSchema,
+  AISuggestNextActionSchema,
+} from '@soilsista/shared';
 
 export const aiController = {
   async chat(req: Request, res: Response) {

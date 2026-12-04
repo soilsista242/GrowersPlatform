@@ -1,7 +1,13 @@
 // packages/backend/src/services/authService.ts
 import { prisma } from '../lib/prisma';
 import bcrypt from 'bcryptjs';
-import { signAccessToken, signRefreshToken, setAuthCookies, clearAuthCookies, verifyRefreshToken } from '../lib/auth';
+import {
+  signAccessToken,
+  signRefreshToken,
+  setAuthCookies,
+  clearAuthCookies,
+  verifyRefreshToken,
+} from '../lib/auth';
 
 export const authService = {
   async register(data: {

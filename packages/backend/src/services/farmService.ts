@@ -37,7 +37,7 @@ export const farmService = {
     });
 
     await prisma.productionStatus.create({
-      data: { farmId: farm.id, status: data.production_status ?? null },
+      data: { farmId: farm.id, status: bodyProductionStatus(data) },
     });
 
     if (data.goal) {
@@ -46,20 +46,18 @@ export const farmService = {
       });
     }
 
-    const challenges: any[] = [];
     if (data.constraint) {
-      challenges.push({
-        farmId: farm.id,
-        constraint: data.constraint,
-        urgentNeed: data.urgent_need ?? null,
-        barrier: data.barrier ?? null,
+      await prisma.challenge.create({
+        data: {
+          farmId: farm.id,
+          constraint: data.constraint,
+          urgentNeed: data.urgent_need ?? null,
+          barrier: data.barrier ?? null,
+        },
       });
     }
-    for (const c of challenges) {
-      await prisma.challenge.create({ data: c });
-    }
 
-    return this.getFarmById(farm.id, userId);
+    return this.getFarmById(farm.id, userId, false);
   },
 
   async getFarmById(id: string, userId: string, isStaff = false) {
@@ -148,12 +146,12 @@ export const farmService = {
     const updated = await prisma.farm.update({
       where: { id },
       data: {
-        boundaryGeojson: data.geojson,
-        totalAcres: data.total_acres ?? null,
-        totalSqFt: data.total_sq_ft ?? null,
+        boundaryGeojson: bodyGeoJson(data),
+        totalAcres: bodyNumber(data.total_acres),
+        totalSqFt: bodyNumber(data.total_sq_ft),
         estimatedSize: data.estimated_size ?? false,
-        centerLat: data.center_lat ?? null,
-        centerLng: data.center_lng ?? null,
+        centerLat: bodyNumber(data.center_lat),
+        centerLng: bodyNumber(data.center_lng),
         mapped: true,
       },
     });
@@ -180,12 +178,12 @@ export const farmService = {
       data: data.areas.map((a: any) => ({
         farmId: id,
         type: a.type,
-        areaSqFt: a.area_sq_ft,
+        areaSqFt: bodyNumber(a.area_sq_ft),
         geojson: a.geojson,
       })),
     });
 
-    const totalMapped = data.areas.reduce((sum: number, a: any) => sum + a.area_sq_ft, 0);
+    const totalMapped = data.areas.reduce((sum: number, a: any) => sum + Number(a.area_sq_ft || 0), 0);
     const updated = await prisma.farm.findUnique({ where: { id }, include: { landUseAreas: true } });
     return { areas: data.areas, total_mapped_sq_ft: totalMapped };
   },
@@ -234,7 +232,7 @@ export const farmService = {
       throw err;
     }
 
-    const s3Key = `farms/${id}/${Date.now()}_${data.filename.replace(/\s+/g, '_')}`;
+    const s3Key = `farms/${id}/${Date.now()}_${String(data.filename).replace(/\s+/g, '_')}`;
     const uploadUrl = `${process.env.S3_UPLOAD_ENDPOINT || ''}/uploads/${s3Key}`;
     return { upload_url: uploadUrl, s3_key: s3Key, photo_url: null };
   },
@@ -264,7 +262,11 @@ export const farmService = {
       },
       land_use: {
         total_mapped_sq_ft: totalMapped,
-        areas: Object.entries(byType).map(([type, v]) => ({ type, area_sq_ft: v.area_sq_ft, percent_of_mapped: Math.round(v.percent_of_mapped * 10) / 10 })),
+        areas: Object.entries(byType).map(([type, v]) => ({
+          type,
+          area_sq_ft: v.area_sq_ft,
+          percent_of_mapped: Math.round(v.percent_of_mapped * 10) / 10,
+        })),
         percent_cultivated: getPct('cultivated'),
         percent_unused_potential: getPct('unused_potential'),
         percent_limited_unusable: getPct('limited_unusable'),
@@ -285,10 +287,33 @@ export const farmService = {
         land_prep_method: farm.resources?.landPrepMethod ?? null,
         equipment_access: farm.resources?.equipmentAccess ?? null,
       },
-      challenges: (farm.challenges || []).map((c: any) => ({ constraint: c.constraint, urgent_need: c.urgentNeed, barrier: c.barrier })),
+      challenges: (farm.challenges || []).map((c: any) => ({
+        constraint: c.constraint,
+        urgent_need: c.urgentNeed,
+        barrier: c.barrier,
+      })),
       urgent_need: (farm.challenges || [])[0]?.urgentNeed ?? null,
-      features: (farm.features || []).map((f: any) => ({ type: f.type, sub_type: f.subType, status: f.status, description: f.description })),
+      features: (farm.features || []).map((f: any) => ({
+        type: f.type,
+        sub_type: f.subType,
+        status: f.status,
+        description: f.description,
+      })),
       generated_at: new Date().toISOString(),
     };
   },
 };
+
+function bodyProductionStatus(data: any): string | null {
+  return data.production_status ?? null;
+}
+
+function bodyGeoJson(data: any): any {
+  return data.geojson ?? null;
+}
+
+function bodyNumber(value: any): number | null {
+  if (value === undefined || value === null) return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? null : n;
+}

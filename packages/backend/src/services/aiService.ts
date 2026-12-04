@@ -32,7 +32,10 @@ export const aiService = {
       });
       return { reply, suggestions: [] };
     } catch {
-      return { reply: 'AI assistant unavailable right now. Please continue filling the form manually.', suggestions: [] };
+      return {
+        reply: 'AI assistant unavailable right now. Please continue filling the form manually.',
+        suggestions: [],
+      };
     }
   },
 
@@ -54,7 +57,9 @@ export const aiService = {
         system: 'Summarize farmer feedback into recurring themes. Return themes with counts and short anonymized quotes.',
         messages: [{ role: 'user', content: `Farm IDs: ${JSON.stringify(data.farm_ids)}` }],
       });
-      return { themes: [{ theme: 'General feedback', count: data.farm_ids.length, example_quotes: [summary] }] };
+      return {
+        themes: [{ theme: 'General feedback', count: data.farm_ids.length, example_quotes: [summary] }],
+      };
     } catch {
       return { themes: [] };
     }

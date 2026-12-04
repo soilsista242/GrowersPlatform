@@ -20,7 +20,7 @@ export const feedbackService = {
     const feedback = await prisma.feedback.create({
       data: {
         farmId,
-        overviewUsefulness: data.overview_usefulness ?? null,
+        overviewUsefulness: bodyNumber(data.overview_usefulness),
         mostUseful: data.most_useful ?? null,
         unclear: data.unclear ?? null,
         incorrect: data.incorrect ?? null,
@@ -56,3 +56,9 @@ export const feedbackService = {
     return { feedback };
   },
 };
+
+function bodyNumber(value: any): number | null {
+  if (value === undefined || value === null) return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? null : n;
+}

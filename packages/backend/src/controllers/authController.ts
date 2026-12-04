@@ -4,17 +4,17 @@ import { z } from 'zod';
 import { authService } from '../services/authService';
 
 const registerSchema = z.object({
-  name: z.string().min(1),
-  email: z.string().email(),
+  name: z.string().min(1, 'Name is required'),
+  email: z.string().email('Invalid email address'),
   phone: z.string().optional().nullable(),
   whatsapp_pref: z.boolean().optional(),
-  password: z.string().min(6),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
   role: z.enum(['farmer', 'staff']).default('farmer'),
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 export const authController = {

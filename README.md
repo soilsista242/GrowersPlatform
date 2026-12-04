@@ -24,7 +24,7 @@ Farm onboarding, mapping, and pilot-feedback platform for Soil Sista. Phase 1 ta
 ```
 packages/
   shared/      # TypeScript types, Zod schemas, Prisma schema (shared)
-  backend/     # Express.js API
+  backend/     # Express.js API (layered: routes → controllers → services)
   frontend/    # Next.js 14 App Router (boilerplate — UI designs pending)
 infrastructure/
   terraform/   # AWS IaC (VPC, RDS, S3, ECS, security groups)
@@ -37,13 +37,14 @@ docs/          # Architecture, API spec, user flows, AI plan, deployment guide
 
 | Document | Path | Description |
 |----------|------|-------------|
-| Architecture | `docs/ARCHITECTURE.md` | Service boundaries, data model, security, AI guardrails |
+| Architecture | `docs/ARCHITECTURE.md` | Service boundaries, layered backend, data model, security, AI guardrails |
 | API Specification | `docs/API_SPEC.md` | JSON request/response spec for all endpoints |
 | User Flows | `docs/USER_FLOWS.md` | Farmer onboarding, mapping, feedback, staff dashboard |
-| AI Integration | `docs/AI_INTEGRATION.md` | Bedrock Claude use cases and human-in-the-loop design |
-| Deployment | `docs/DEPLOYMENT.md` | AWS setup: VPC, RDS, S3, ECS, CloudFront, secrets |
-| Setup | `docs/SETUP.md` | Local development, Docker, environment variables, test accounts |
 | User Flows & Postman Tests | `docs/USER_FLOWS_POSTMAN.md` | End-to-end user flows, Postman test cases, request/response payloads for all actors |
+| AI Integration | `docs/AI_INTEGRATION.md` | Bedrock Claude use cases and human-in-the-loop design |
+| Deployment | `docs/DEPLOYMENT.md` | AWS setup: VPC, RDS, S3, ECS, CloudFront, custom domain setup |
+| AWS IAM Setup | `docs/AWS_IAM_SETUP.md` | Step-by-step IAM user creation, access keys, GitHub Secrets setup (for beginners) |
+| Setup | `docs/SETUP.md` | Local development, Docker, environment variables, test accounts |
 
 ## Quick Start
 
@@ -103,6 +104,8 @@ See `docs/SETUP.md` for complete environment variable reference.
 
 See `docs/DEPLOYMENT.md` for the full Terraform + GitHub Actions deployment pipeline.
 
+See `docs/AWS_IAM_SETUP.md` for step-by-step IAM user creation, access key retrieval, and GitHub Secrets configuration (for beginners).
+
 Required GitHub Secrets:
 - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
 - `AWS_REGION`
@@ -111,7 +114,7 @@ Required GitHub Secrets:
 - `DB_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`
 - `BEDROCK_MODEL_ID`
 
-Push to `main` triggers: lint/typecheck → build & push images to ECR → Prisma migrations → ECS service deployment.
+Push to `main` triggers: lint/typecheck/test → build & push images to ECR → Prisma migrations → ECS service deployment.
 
 ## Phase 1 Scope
 
@@ -125,4 +128,4 @@ Data protection: farm boundaries, photos, and contact details are not public; an
 
 ## Contributing
 
-This is a Phase 1 pilot build. The frontend is intentionally a boilerplate — UI designs will be added in a subsequent phase. All backend API contracts are specified in `docs/API_SPEC.md`.
+This is a Phase 1 pilot build. The frontend is intentionally a boilerplate — UI designs will be added in a subsequent phase. All backend API contracts are specified in `docs/API_SPEC.md`. All commits go through feature branches → CI → PR → main (production).

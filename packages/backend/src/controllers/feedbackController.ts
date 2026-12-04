@@ -14,7 +14,11 @@ export const feedbackController = {
 
   async get(req: Request, res: Response) {
     const user = (req as any).user as { userId: string; role: string };
-    const result = await feedbackService.getFeedback(req.params.farmId, user.userId, user.role === 'staff' || user.role === 'admin');
+    const result = await feedbackService.getFeedback(
+      req.params.farmId,
+      user.userId,
+      user.role === 'staff' || user.role === 'admin',
+    );
     res.json(result);
   },
 };
