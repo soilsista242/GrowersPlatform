@@ -43,6 +43,7 @@ docs/          # Architecture, API spec, user flows, AI plan, deployment guide
 | AI Integration | `docs/AI_INTEGRATION.md` | Bedrock Claude use cases and human-in-the-loop design |
 | Deployment | `docs/DEPLOYMENT.md` | AWS setup: VPC, RDS, S3, ECS, CloudFront, secrets |
 | Setup | `docs/SETUP.md` | Local development, Docker, environment variables, test accounts |
+| User Flows & Postman Tests | `docs/USER_FLOWS_POSTMAN.md` | End-to-end user flows, Postman test cases, request/response payloads for all actors |
 
 ## Quick Start
 
