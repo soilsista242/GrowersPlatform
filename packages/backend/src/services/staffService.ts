@@ -21,6 +21,7 @@ export const staffService = {
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
+          farmer: { select: { name: true, phone: true, email: true } },
           followUps: { orderBy: { updatedAt: 'desc' }, take: 1 },
           _count: { select: { feedback: true } },
         },
@@ -32,7 +33,9 @@ export const staffService = {
       farms: farms.map((f: any) => ({
         id: f.id,
         farm_name: f.farmName,
-        farmer_name: f.farmerId,
+        farmer_name: f.farmer?.name ?? null,
+        farmer_phone: f.farmer?.phone ?? null,
+        farmer_email: f.farmer?.email ?? null,
         island: f.island,
         producer_type: f.producerType,
         land_access: f.landAccess,

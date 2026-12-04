@@ -9,10 +9,12 @@ router.use(authenticate);
 
 router.post('/', farmController.create);
 router.get('/:id', farmController.get);
+router.get('/:id/overview', farmController.getOverview);
+router.get('/:id/needs', farmController.getNeeds);
 router.put('/:id', farmController.update);
 router.post('/:id/boundary', farmController.saveBoundary);
 router.post('/:id/areas', farmController.saveAreas);
 router.post('/:id/features', farmController.saveFeatures);
-router.post('/:id/photos', farmController.initiatePhoto);
+router.post('/:id/photos', farmController.photos);
 
 export const farmsRouter = router;

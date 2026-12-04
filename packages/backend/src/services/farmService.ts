@@ -10,6 +10,17 @@ import {
 
 export const farmService = {
   async createFarm(userId: string, data: any) {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: data.farmer_name ?? data.name ?? undefined,
+        email: data.email ?? undefined,
+        phone: data.phone ?? undefined,
+        whatsappPref: data.whatsapp_pref ?? undefined,
+        ageRange: data.age_range ?? undefined,
+      },
+    });
+
     const farm = await prisma.farm.create({
       data: {
         farmerId: userId,
@@ -37,7 +48,7 @@ export const farmService = {
     });
 
     await prisma.productionStatus.create({
-      data: { farmId: farm.id, status: bodyProductionStatus(data) },
+      data: { farmId: farm.id, status: data.production_status ?? null },
     });
 
     if (data.goal) {
@@ -237,6 +248,32 @@ export const farmService = {
     return { upload_url: uploadUrl, s3_key: s3Key, photo_url: null };
   },
 
+  async registerPhoto(id: string, userId: string, isStaff: boolean, data: { s3_key: string; caption?: string | null }) {
+    const farm = await prisma.farm.findUnique({ where: { id } });
+    if (!farm) {
+      const err: any = new Error('Farm not found');
+      err.code = 'NOT_FOUND';
+      err.statusCode = 404;
+      throw err;
+    }
+    if (!isStaff && farm.farmerId !== userId) {
+      const err: any = new Error('Forbidden');
+      err.code = 'FORBIDDEN';
+      err.statusCode = 403;
+      throw err;
+    }
+
+    const photo = await prisma.farmPhoto.create({
+      data: {
+        farmId: id,
+        s3Key: data.s3_key,
+        url: `${process.env.S3_UPLOAD_ENDPOINT || ''}/uploads/${data.s3_key}`,
+        caption: data.caption ?? null,
+      },
+    });
+    return { photo: { id: photo.id, s3_key: photo.s3Key, url: photo.url, caption: photo.caption, uploaded_at: photo.uploadedAt } };
+  },
+
   buildOverview(farm: any) {
     const areas = farm.landUseAreas || [];
     const totalMapped = areas.reduce((sum: number, a: any) => sum + (Number(a.areaSqFt) || 0), 0);
@@ -304,10 +341,6 @@ export const farmService = {
   },
 };
 
-function bodyProductionStatus(data: any): string | null {
-  return data.production_status ?? null;
-}
-
 function bodyGeoJson(data: any): any {
   return data.geojson ?? null;
 }
@@ -317,3 +350,99 @@ function bodyNumber(value: any): number | null {
   const n = Number(value);
   return Number.isNaN(n) ? null : n;
 }
+
+export const farmOverviewMethods = {
+  buildOverview(farm: any) {
+    const areas = farm.landUseAreas || [];
+    const totalMapped = areas.reduce((sum: number, a: any) => sum + (Number(a.areaSqFt) || 0), 0);
+    const byType: Record<string, { area_sq_ft: number; percent_of_mapped: number }> = {};
+    for (const a of areas) {
+      const t = a.type;
+      if (!byType[t]) byType[t] = { area_sq_ft: 0, percent_of_mapped: 0 };
+      byType[t].area_sq_ft += Number(a.areaSqFt) || 0;
+    }
+    for (const t of Object.keys(byType)) {
+      byType[t].percent_of_mapped = totalMapped > 0 ? (byType[t].area_sq_ft / totalMapped) * 100 : 0;
+    }
+    const getPct = (t: string) => (byType[t] ? Math.round(byType[t].percent_of_mapped * 10) / 10 : 0);
+
+    return {
+      farm: { id: farm.id, name: farm.farmName, island: farm.island, settlement: farm.settlement },
+      map: {
+        boundary_geojson: farm.boundaryGeojson,
+        center_lat: farm.centerLat,
+        center_lng: farm.centerLng,
+        total_acres: farm.totalAcres,
+        total_sq_ft: farm.totalSqFt,
+      },
+      land_use: {
+        total_mapped_sq_ft: totalMapped,
+        areas: Object.entries(byType).map(([type, v]) => ({
+          type,
+          area_sq_ft: v.area_sq_ft,
+          percent_of_mapped: Math.round(v.percent_of_mapped * 10) / 10,
+        })),
+        percent_cultivated: getPct('cultivated'),
+        percent_unused_potential: getPct('unused_potential'),
+        percent_limited_unusable: getPct('limited_unusable'),
+        percent_infrastructure: getPct('infrastructure'),
+        percent_unclassified: getPct('unclassified'),
+      },
+      production: {
+        status: farm.productionStatus?.status ?? null,
+        goal: farm.goals?.[0]?.type ?? null,
+        goal_description: farm.goals?.[0]?.description ?? null,
+      },
+      resources: {
+        water_source: farm.resources?.waterSource ?? null,
+        water_reliability: farm.resources?.waterReliability ?? null,
+        water_storage: farm.resources?.waterStorage ?? null,
+        electricity: farm.resources?.electricity ?? null,
+        soil_conditions: farm.resources?.soilConditions ?? null,
+        land_prep_method: farm.resources?.landPrepMethod ?? null,
+        equipment_access: farm.resources?.equipmentAccess ?? null,
+      },
+      challenges: (farm.challenges || []).map((c: any) => ({
+        constraint: c.constraint,
+        urgent_need: c.urgentNeed,
+        barrier: c.barrier,
+      })),
+      urgent_need: (farm.challenges || [])[0]?.urgentNeed ?? null,
+      features: (farm.features || []).map((f: any) => ({
+        type: f.type,
+        sub_type: f.subType,
+        status: f.status,
+        description: f.description,
+      })),
+      generated_at: new Date().toISOString(),
+    };
+  },
+
+  buildNeeds(farm: any) {
+    const challenges = farm.challenges || [];
+    const followUp = farm.followUps?.[0];
+    const primaryChallenge = challenges[0];
+
+    const mainLimitations: string[] = [];
+    if (primaryChallenge?.constraint) mainLimitations.push(primaryChallenge.constraint);
+    if (primaryChallenge?.barrier) mainLimitations.push(primaryChallenge.barrier);
+    const resources = farm.resources;
+    const hasResources = resources && Object.keys(resources).length > 0;
+    if (hasResources) {
+      if (!resources.waterSource) mainLimitations.push('water_source');
+      if (!resources.electricity) mainLimitations.push('electricity');
+      if (!resources.soilConditions) mainLimitations.push('soil_conditions');
+    }
+
+    return {
+      farm_id: farm.id,
+      main_limitations: mainLimitations,
+      immediate_need: primaryChallenge?.urgentNeed ?? null,
+      underlying_barrier: primaryChallenge?.barrier ?? null,
+      next_action: followUp?.nextAction ?? null,
+      next_action_editable: true,
+      follow_up_status: followUp?.status ?? null,
+      staff_notes: followUp?.notes ?? null,
+    };
+  },
+};
