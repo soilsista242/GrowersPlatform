@@ -1,0 +1,12 @@
+{
+  "name": "soilsista",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:backend": "npm run dev --prefix packages/backend",
+    "dev:frontend": "npm run dev --prefix packages/frontend",
+    "build": "npm run build --prefix packages/shared && npm run build --prefix packages/backend && npm run build --prefix packages/frontend",
+    "lint": "npm run lint --prefix packages/backend && npm run lint --prefix packages/frontend",
+    "typecheck": "npm run typecheck --prefix packages/shared && npm run typecheck --prefix packages/backend && npm run typecheck --prefix packages/frontend"
+  }
+}

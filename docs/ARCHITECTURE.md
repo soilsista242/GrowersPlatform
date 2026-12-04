@@ -1,0 +1,99 @@
+# Soil Sista — Software Architecture (Phase 1)
+
+## 1. Overview
+Soil Sista Phase 1 is a farm onboarding and pilot-feedback application for 25 farms across The Bahamas and the Caribbean. It captures essential farm information, satellite-mapped property boundaries and land-use areas, problem evidence, an auto-generated Farm Overview and Farm Needs Summary, and farmer feedback. Soil Sista staff maintain an authorized view of all farms with follow-up tracking and data export.
+
+## 2. Tech Stack
+| Layer | Technology |
+|-------|------------|
+| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, React Leaflet (map drawing) |
+| Backend | Express.js, TypeScript |
+| ORM / DB client | Prisma (PostgreSQL) |
+| Database | PostgreSQL (Amazon RDS) |
+| File storage | Amazon S3 (photos, soil-test PDFs) |
+| Auth | JWT access tokens + refresh tokens (HttpOnly cookies) |
+| AI | AWS Bedrock (Claude) via AWS SDK |
+| Maps | Leaflet + Esri World Imagery satellite basemap |
+| Deployment | AWS ECS Fargate (containers), RDS, S3, CloudFront, CodePipeline/GitHub Actions |
+| IaC | Terraform |
+| CI/CD | GitHub Actions |
+
+## 3. High-Level Architecture
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      Clients (Web / Mobile web)             │
+└────────────────────────┬────────────────────────────────────┘
+                         │ HTTPS (TLS 1.2+)
+         ┌───────────────▼───────────────┐
+         │       Amazon CloudFront       │  (CDN + edge TLS)
+         └───────────────┬───────────────┘
+                         │
+         ┌───────────────▼───────────────┐
+         │   Next.js (frontend, SSR/SSG) │  ECS Fargate
+         └───────────────┬───────────────┘
+                         │ API calls (JSON)
+         ┌───────────────▼───────────────┐
+         │   Express.js (backend API)    │  ECS Fargate
+         └───────────┬───────┬───────────┘
+                     │       │
+      ┌──────────────┘       └──────────────┐
+      │                                     │
+┌─────▼─────────┐                 ┌────────▼─────────┐
+│  PostgreSQL   │                 │  Amazon S3       │
+│  (Amazon RDS) │                 │  (photos/PDFs)   │
+└───────────────┘                 └──────────────────┘
+      │
+┌─────▼─────────┐
+│  AWS Bedrock  │  (Claude — AI chat, photo analysis, summarization)
+└───────────────┘
+```
+
+## 4. Service Boundaries
+- **Frontend (Next.js):** Public onboarding wizard, map UI, Farm Overview viewer, feedback forms, staff dashboard (authorized), export UI. Calls backend via REST.
+- **Backend (Express):** Stateless REST API. Handles auth, farm CRUD, GeoJSON boundary/area storage, S3 presigned URLs for uploads, Farm Overview computation, follow-up tracking, CSV/JSON export, AI route proxy to Bedrock.
+- **Database (RDS PostgreSQL + PostGIS optional):** Relational store for farmers, farms, land-use areas, features, photos, goals, resources, challenges, feedback, follow-ups. GeoJSON stored as JSONB; PostGIS can be added later for spatial queries.
+- **S3:** Private buckets. Uploads via presigned PUT URLs; photos/PDFs served via presigned GET URLs or CloudFront signed URLs (not public).
+- **AI (Bedrock):** Backend proxies requests; no direct client-to-Bedrock calls (keys stay server-side).
+
+## 5. Data Model (logical)
+```
+farmer                id, name, email, phone, whatsapp_pref, age_range, created_at
+farm                  id, farmer_id, name, island, settlement, producer_type, land_access,
+                      boundary_geojson (JSONB), total_acres, total_sq_ft, estimated_size,
+                      mapped (bool), center_lat, center_lng, created_at, updated_at
+land_use_area         id, farm_id, type (cultivated|unused_potential|limited_unusable|infrastructure|unclassified),
+                      area_sq_ft, geojson (JSONB)
+farm_feature          id, farm_id, type (water|electricity|equipment|access|soil_sampling|problem),
+                      sub_type, location_geojson (JSONB point), description, status (farmer_reported|staff_observed|verified), photo_url
+farm_photo            id, farm_id, s3_key, url, caption, uploaded_at
+goal                  id, farm_id, type (start|expand|increase_yield|increase_sales|other), description
+resource              id, farm_id, water_source, water_reliability, water_storage, electricity,
+                      soil_conditions, soil_test_pdf_key, land_prep_method, equipment_access
+challenge             id, farm_id, constraint (top3), urgent_need, barrier (cost|access|skills|labor|other)
+production_status     id, farm_id, status
+feedback              id, farm_id, overview_usefulness (1-5), most_useful, unclear, incorrect, missing,
+                      top3_features, interested_in_trials, training_wanted, training_format,
+                      willing_to_pay, price_range, payment_value_explanation,
+                      anonymized_reporting_opt_in, created_at
+follow_up             id, farm_id, staff_id, next_action, status, notes, updated_at
+user (staff)          id, email, password_hash, role (staff|admin), created_at
+```
+
+Unknown/optional fields do not block onboarding — all farmer-facing fields except name/contact are nullable.
+
+## 6. Security & Data Protection
+- JWT access token (short-lived) + refresh token in HttpOnly, Secure, SameSite=Strict cookies.
+- Role-based access: `farmer` owns their farm records; `staff`/`admin` can view all farms and update follow-up status.
+- Farm boundaries, photos, contact details are **not public** — no unauthenticated endpoints expose them.
+- Anonymized reporting is opt-in (`feedback.anonymized_reporting_opt_in`); export excludes PII unless staff-authorized.
+- S3 buckets private; presigned URLs short-lived (5 min).
+- Rate limiting on auth and submission endpoints; input validation with Zod; CORS restricted to frontend domain.
+
+## 7. AI Integration (Phase 1)
+AI is used to assist, not to replace staff judgement. No automated solution matching in Phase 1.
+1. **Onboarding chat assistant** — helps farmers fill the form (text/voice-friendly), answers in local context.
+2. **Photo problem analysis** — uploaded farm photos analyzed for rockiness, erosion, flooding, dry soil; returns suggested `sub_type` + confidence; marked `farmer_reported` until staff verify.
+3. **Feedback summarization** — aggregates pilot feedback into recurring themes for Soil Sista staff.
+4. **Next-action draft suggestion** — from challenges + barriers, drafts an editable `next_action` for staff review.
+
+All AI outputs are clearly labeled as suggestions and require staff/farmer confirmation before being stored as verified.

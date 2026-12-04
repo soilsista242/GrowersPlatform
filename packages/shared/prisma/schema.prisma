@@ -1,0 +1,162 @@
+// packages/shared/prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id(default: uuid()) @db.Uuid
+  email         String    @unique
+  name          String
+  phone         String?
+  whatsappPref  Boolean   @default(false)
+  ageRange      String?
+  role          String    @default("farmer")
+  passwordHash  String
+  farms         Farm[]    @relation("FarmerFarm")
+  followUps     FollowUp[] @relation("StaffFollowUp")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Farm {
+  id               String         @id(default: uuid()) @db.Uuid
+  farmer           User           @relation("FarmerFarm", fields: [farmerId], references: [id], onDelete: Cascade)
+  farmerId         String         @db.Uuid
+  farmName         String?
+  island           String?
+  settlement       String?
+  producerType     String?
+  landAccess       String?
+  boundaryGeojson  Json?
+  totalAcres       Float?
+  totalSqFt        Float?
+  estimatedSize    Boolean      @default(false)
+  centerLat        Float?
+  centerLng        Float?
+  mapped           Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  goals            Goal[]
+  resources        Resource?
+  challenges       Challenge[]
+  productionStatus ProductionStatus?
+  landUseAreas     LandUseArea[]
+  features         FarmFeature[]
+  photos           FarmPhoto[]
+  feedback         Feedback?
+  followUps        FollowUp[]
+}
+
+model Goal {
+  id            String   @id(default: uuid()) @db.Uuid
+  farm          Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId        String   @db.Uuid
+  type          String?
+  description   String?
+  createdAt     DateTime @default(now())
+}
+
+model Resource {
+  id               String   @id(default: uuid()) @db.Uuid
+  farm             Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId           String   @db.Uuid
+  waterSource      String?
+  waterReliability String?
+  waterStorage     String?
+  electricity      Boolean?
+  soilConditions   String?
+  soilTestPdfKey   String?
+  landPrepMethod   String?
+  equipmentAccess  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Challenge {
+  id          String   @id(default: uuid()) @db.Uuid
+  farm        Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId      String   @db.Uuid
+  constraint  String?
+  urgentNeed  String?
+  barrier     String?
+  createdAt   DateTime @default(now())
+}
+
+model ProductionStatus {
+  id        String   @id(default: uuid()) @db.Uuid
+  farm      Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId    String   @db.Uuid
+  status    String?
+  createdAt DateTime @default(now())
+}
+
+model LandUseArea {
+  id          String   @id(default: uuid()) @db.Uuid
+  farm        Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId      String   @db.Uuid
+  type        String?
+  areaSqFt    Float?
+  geojson     Json?
+  createdAt   DateTime @default(now())
+}
+
+model FarmFeature {
+  id          String   @id(default: uuid()) @db.Uuid
+  farm        Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId      String   @db.Uuid
+  type        String?
+  subType     String?
+  location    Json?
+  description String?
+  status      String?   @default("farmer_reported")
+  photoUrl    String?
+  createdAt   DateTime @default(now())
+}
+
+model FarmPhoto {
+  id        String   @id(default: uuid()) @db.Uuid
+  farm      Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId    String   @db.Uuid
+  s3Key     String?
+  url       String?
+  caption   String?
+  uploadedAt DateTime @default(now())
+}
+
+model Feedback {
+  id                        String   @id(default: uuid()) @db.Uuid
+  farm                      Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId                    String   @db.Uuid
+  overviewUsefulness        Int?
+  mostUseful                String?
+  unclear                   String?
+  incorrect                 String?
+  missing                   String?
+  top3Features              Json?
+  interestedInTrials        Boolean?
+  trainingWanted            String?
+  trainingFormat            String?
+  willingToPay              Boolean?
+  priceRange                String?
+  paymentValueExplanation   String?
+  anonymizedReportingOptIn  Boolean  @default(false)
+  createdAt                 DateTime @default(now())
+}
+
+model FollowUp {
+  id          String   @id(default: uuid()) @db.Uuid
+  farm        Farm     @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  farmId      String   @db.Uuid
+  staff       User     @relation("StaffFollowUp", fields: [staffId], references: [id])
+  staffId     String   @db.Uuid
+  nextAction  String?
+  status      String?  @default("pending")
+  notes       String?
+  updatedAt   DateTime @default(now())
+}
