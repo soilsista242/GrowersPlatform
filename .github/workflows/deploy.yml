@@ -1,0 +1,75 @@
+name: Build, Test & Deploy Soil Sista
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+
+jobs:
+  lint-typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - run: npm ci --workspaces
+      - run: npm run lint
+      - run: npm run typecheck
+
+  build-push:
+    needs: lint-typecheck
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: 'npm' }
+      - name: Build shared package
+        run: npm run build --workspace=@soilsista/shared
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build & push backend
+        run: |
+          npm run build --workspace=@soilsista/backend
+          docker build -t ${{ env.ECR_REGISTRY }}/soilsista-backend:${{ github.sha }} packages/backend
+          docker push ${{ env.ECR_REGISTRY }}/soilsista-backend:${{ github.sha }}
+      - name: Build & push frontend
+        run: |
+          npm run build --workspace=@soilsista/frontend
+          docker build -t ${{ env.ECR_REGISTRY }}/soilsista-frontend:${{ github.sha }} packages/frontend
+          docker push ${{ env.ECR_REGISTRY }}/soilsista-frontend:${{ github.sha }}
+
+  deploy:
+    needs: build-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Run Prisma migrations
+        uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm ci --workspace=@soilsista/backend
+      - run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ secrets.DB_URL }}
+        working-directory: packages/backend
+      - name: Deploy ECS services (new image)
+        run: |
+          aws ecs update-service --cluster ${{ secrets.ECS_CLUSTER }} --service ${{ secrets.ECS_SERVICE_BACKEND }} --force-new-deployment
+          aws ecs update-service --cluster ${{ secrets.ECS_CLUSTER }} --service ${{ secrets.ECS_SERVICE_FRONTEND }} --force-new-deployment
