@@ -48,12 +48,19 @@ Soil Sista Phase 1 is a farm onboarding and pilot-feedback application for 25 fa
 └───────────────┘
 ```
 
-## 4. Service Boundaries
-- **Frontend (Next.js):** Public onboarding wizard, map UI, Farm Overview viewer, feedback forms, staff dashboard (authorized), export UI. Calls backend via REST.
-- **Backend (Express):** Stateless REST API. Handles auth, farm CRUD, GeoJSON boundary/area storage, S3 presigned URLs for uploads, Farm Overview computation, follow-up tracking, CSV/JSON export, AI route proxy to Bedrock.
-- **Database (RDS PostgreSQL + PostGIS optional):** Relational store for farmers, farms, land-use areas, features, photos, goals, resources, challenges, feedback, follow-ups. GeoJSON stored as JSONB; PostGIS can be added later for spatial queries.
-- **S3:** Private buckets. Uploads via presigned PUT URLs; photos/PDFs served via presigned GET URLs or CloudFront signed URLs (not public).
-- **AI (Bedrock):** Backend proxies requests; no direct client-to-Bedrock calls (keys stay server-side).
+## 4. Backend Layered Architecture
+The Express backend follows a layered separation of concerns:
+
+```
+src/
+  routes/         # Express routers — input validation (Zod), delegate to controllers
+  controllers/    # Request/response handling — call services, format JSON responses
+  services/       # Business logic — Prisma queries, Bedrock calls, domain rules
+  lib/            # Prisma client, JWT auth helpers, cookie utilities
+  middleware/     # Error handler, authentication, role-based access control
+```
+
+Request flow: `routes` → `controllers` → `services` → `prisma` (DB) / `Bedrock` (AI). Routes are thin; controllers orchestrate; services contain all data access and business logic.
 
 ## 5. Data Model (logical)
 ```
