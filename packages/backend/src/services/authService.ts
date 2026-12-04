@@ -1,7 +1,7 @@
 // packages/backend/src/services/authService.ts
 import { prisma } from '../lib/prisma';
 import bcrypt from 'bcryptjs';
-import { signAccessToken, signRefreshToken, setAuthCookies, clearAuthCookies } from '../lib/auth';
+import { signAccessToken, signRefreshToken, setAuthCookies, clearAuthCookies, verifyRefreshToken } from '../lib/auth';
 
 export const authService = {
   async register(data: {
@@ -61,7 +61,6 @@ export const authService = {
       err.statusCode = 401;
       throw err;
     }
-    const { verifyRefreshToken } = require('../lib/auth');
     const payload = verifyRefreshToken(refreshToken);
     if (!payload) {
       const err: any = new Error('Unauthorized');
