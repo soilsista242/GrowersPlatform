@@ -122,3 +122,145 @@ NEXT_PUBLIC_MAP_TILES=https://server.arcgisonline.com/ArcGIS/rest/services/World
 - CloudWatch Logs: `/ecs/soilsista-backend`, `/ecs/soilsista-frontend`
 - CloudWatch Alarms: ECS CPU/memory, ALB 5xx, RDS connections
 - S3 access logs for upload bucket
+
+## 9. Custom Domain Setup (Route53 + CloudFront + ACM)
+
+This section describes connecting a custom domain (e.g., `soilsista.example.com`) to the AWS deployment.
+
+### Prerequisites
+- A registered domain (via Route53, Namecheap, GoDaddy, etc.)
+- Access to the domain's DNS registrar to change nameservers or add records
+- AWS account with Route53, ACM, and CloudFront permissions
+
+### Step 9.1: Create a Route53 Hosted Zone
+
+If your domain is registered in Route53, the hosted zone is created automatically. Otherwise:
+
+1. Go to **Route53 → Hosted zones → Create hosted zone**
+2. Domain name: `soilsista.example.com`
+3. Type: Public hosted zone
+4. Note the **4 name servers** assigned to the zone
+
+If your domain is registered elsewhere, log in to your registrar and replace the domain's nameservers with the 4 Route53 name servers. Propagation can take up to 48 hours.
+
+### Step 9.2: Request an SSL/TLS Certificate (ACM)
+
+CloudFront requires an ACM certificate in the **us-east-1 (N. Virginia)** region.
+
+1. Go to **AWS Certificate Manager (ACM)** → **Request a certificate**
+2. Select **Public certificate** → Request a public certificate
+3. Add domain names:
+   - `soilsista.example.com`
+   - `*.soilsista.example.com` (optional, for subdomains)
+4. Validation method: **DNS validation**
+5. Request the certificate
+6. ACM will provide CNAME records for DNS validation. Add them to your Route53 hosted zone (or your registrar's DNS).
+7. Wait for the certificate status to change to **Issued** (typically 5–30 minutes).
+
+### Step 9.3: Update CloudFront Distribution with Custom Domain
+
+1. Go to **CloudFront → Distributions → Select your distribution → Edit**
+2. **Alternate domain names (CNAMEs)**: Add `soilsista.example.com` (and `api.soilsista.example.com` if using a separate API subdomain)
+3. **SSL/TLS certificate**: Select **Custom SSL certificate** and choose the ACM certificate issued in Step 9.2
+4. **Default root object**: Set to `index.html` (for Next.js app router)
+5. Save changes
+
+### Step 9.4: Create Route53 DNS Records
+
+In the Route53 hosted zone for `soilsista.example.com`:
+
+| Record Name | Record Type | Value | Alias? |
+|-------------|-------------|-------|--------|
+| `soilsista.example.com` | A | CloudFront distribution domain name (e.g., `d1234567890.cloudfront.net`) | Yes |
+| `soilsista.example.com` | AAAA | CloudFront distribution domain name | Yes |
+| `www.soilsista.example.com` | CNAME | `soilsista.example.com` | No |
+
+To create an alias record:
+1. Route53 → Hosted zones → `soilsista.example.com` → **Create record**
+2. Record name: leave blank (apex) or `www`
+3. Record type: A → **Alias** toggle ON
+4. Alias target: Select **CloudFront distribution** and choose your distribution
+5. Create record
+
+### Step 9.5: Update Backend Environment Variables
+
+Update `packages/backend/.env` (or Secrets Manager secret `soilsista/env`):
+
+```
+FRONTEND_URL=https://soilsista.example.com
+CORS_ORIGIN=https://soilsista.example.com
+```
+
+If using a separate API subdomain (`api.soilsista.example.com`), set:
+```
+CORS_ORIGIN=https://soilsista.example.com
+NEXT_PUBLIC_API_URL=https://api.soilsista.example.com/api
+```
+
+### Step 9.6: Update Frontend Environment Variables
+
+Update `packages/frontend/.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=https://soilsista.example.com/api
+NEXT_PUBLIC_MAP_TILES=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+```
+
+### Step 9.7: Update GitHub Secrets
+
+Add/update these secrets in the GitHub repository (`Settings → Secrets and variables → Actions`):
+
+- `CORS_ORIGIN` → `https://soilsista.example.com`
+- `FRONTEND_URL` → `https://soilsista.example.com`
+- `NEXT_PUBLIC_API_URL` → `https://soilsista.example.com/api`
+
+The CI/CD workflow will rebuild and redeploy with the new environment variables on the next merge to `main`.
+
+### Step 9.8: Verify the Custom Domain
+
+1. Open `https://soilsista.example.com` in a browser
+2. Confirm the padlock icon (HTTPS) is present and the certificate is valid
+3. Complete the farmer onboarding flow end to end
+4. Verify API calls succeed: open browser dev tools → Network → confirm requests to `https://soilsista.example.com/api/...` return 200, not CORS errors
+5. Verify the staff dashboard loads at `https://soilsista.example.com/staff`
+
+### Troubleshooting
+
+| Issue | Cause | Fix |
+|-------|-------|-----|
+| `ERR_NAME_NOT_RESOLVED` | DNS not propagated | Wait up to 48h; verify nameservers at registrar |
+| `ERR_CERT_COMMON_NAME_INVALID` | Wrong/missing ACM cert on CloudFront | Add correct alternate domain names and select ACM cert in CloudFront |
+| CORS error on API calls | `CORS_ORIGIN` mismatch | Ensure `CORS_ORIGIN` matches the frontend domain exactly (https + domain) |
+| CloudFront 403 on domain | S3/Origin Access Control misconfigured | Ensure CloudFront origin points to ALB, not S3 directly |
+| Certificate still "Pending validation" | DNS validation CNAME not added | Add the CNAME records ACM provided to your DNS zone |
+
+### Architecture with Custom Domain
+
+```
+┌─────────────────┐
+│  soilsista.example.com (User browser)
+└─────────┬───────┘
+          │ HTTPS
+          ▼
+┌─────────────────────────────────┐
+│  Route53 (Alias A/AAAA record)  │
+└─────────┬───────────────────────┘
+          │
+          ▼
+┌─────────────────────────────────┐
+│  CloudFront (Custom domain + ACM│
+│  SSL, edge caching, WAF-ready)  │
+└─────────┬───────────────────────┘
+          │ HTTPS
+          ▼
+┌─────────────────────────────────┐
+│  Application Load Balancer      │
+│  (Frontend:3000, Backend:8080)  │
+└─────────┬──────┬────────────────┘
+          │      │
+          ▼      ▼
+┌───────────────┐  ┌───────────────┐
+│ Next.js Fargate│  │ Express Fargate │
+└───────────────┘  └───────────────┘
+```
+
