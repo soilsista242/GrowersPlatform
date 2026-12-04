@@ -49,18 +49,65 @@ Soil Sista Phase 1 is a farm onboarding and pilot-feedback application for 25 fa
 ```
 
 ## 4. Backend Layered Architecture
-The Express backend follows a layered separation of concerns:
+The Express backend follows a clean layered separation of concerns. Each layer has a single responsibility and depends only on the layer below it.
 
 ```
-src/
-  routes/         # Express routers — input validation (Zod), delegate to controllers
-  controllers/    # Request/response handling — call services, format JSON responses
-  services/       # Business logic — Prisma queries, Bedrock calls, domain rules
-  lib/            # Prisma client, JWT auth helpers, cookie utilities
-  middleware/     # Error handler, authentication, role-based access control
+┌─────────────────────────────────────────────────────────────────┐
+│                         Routes Layer                            │
+│  (src/routes/*.ts)                                                │
+│  • Express routers                                                │
+│  • Input validation with Zod schemas                             │
+│  • Authentication & authorization middleware                      │
+│  • Thin — delegates to controllers, no business logic             │
+└──────────────────────────┬───────────────────────────────────────┘
+                           │ delegates to
+┌──────────────────────────▼───────────────────────────────────────┐
+│                      Controllers Layer                           │
+│  (src/controllers/*.ts)                                           │
+│  • Request / response handling                                     │
+│  • Parse validated input, call services                            │
+│  • Format JSON responses, set status codes                         │
+│  • No data access — delegates to services                          │
+└──────────────────────────┬───────────────────────────────────────┘
+                           │ calls
+┌──────────────────────────▼───────────────────────────────────────┐
+│                      Services Layer                               │
+│  (src/services/*.ts)                                              │
+│  • Business logic and domain rules                                 │
+│  • All Prisma data access (database queries)                       │
+│  • External API calls (AWS Bedrock, S3)                            │
+│  • No HTTP knowledge — plain TypeScript functions                  │
+└──────────────────────────┬───────────────────────────────────────┘
+                           │ uses
+┌──────────────────────────▼───────────────────────────────────────┐
+│                      Lib / Middleware                             │
+│  (src/lib/prisma.ts, src/lib/auth.ts)                             │
+│  (src/middleware/error.ts, src/middleware/auth.ts)                │
+│  • Prisma client singleton                                         │
+│  • JWT sign/verify, cookie helpers                                 │
+│  • Global error handler, auth middleware, role guard               │
+└───────────────────────────────────────────────────────────────────┘
 ```
 
-Request flow: `routes` → `controllers` → `services` → `prisma` (DB) / `Bedrock` (AI). Routes are thin; controllers orchestrate; services contain all data access and business logic.
+Request flow: `routes` → `controllers` → `services` → `lib` (Prisma / Bedrock). Routes are thin; controllers orchestrate; services contain all data access and business logic; lib provides shared infrastructure.
+
+### Layers summary
+
+| Layer | Directory | Responsibility |
+|-------|-----------|----------------|
+| Routes | `src/routes/` | Express routing, Zod validation, auth middleware, delegation |
+| Controllers | `src/controllers/` | HTTP request/response, status codes, JSON formatting |
+| Services | `src/services/` | Business logic, Prisma queries, Bedrock/S3 calls |
+| Lib | `src/lib/` | Prisma client, JWT, cookie utilities |
+| Middleware | `src/middleware/` | Error handling, authentication, role-based access |
+
+### Current services
+- `authService` — registration, login, logout, token refresh, get-me
+- `farmService` — farm CRUD, boundary, areas, features, photo upload, Farm Overview computation
+- `feedbackService` — farmer feedback create/read
+- `staffService` — farm list, follow-up create/update
+- `exportService` — CSV/JSON farm export with PII control
+- `aiService` — Bedrock chat, photo analysis, feedback summarization, next-action suggestion
 
 ## 5. Data Model (logical)
 ```
@@ -104,3 +151,44 @@ AI is used to assist, not to replace staff judgement. No automated solution matc
 4. **Next-action draft suggestion** — from challenges + barriers, drafts an editable `next_action` for staff review.
 
 All AI outputs are clearly labeled as suggestions and require staff/farmer confirmation before being stored as verified.
+
+## 8. CI/CD Pipeline (GitHub Actions)
+
+The pipeline runs on every push and pull request. Deployment to production (`main`) happens only after CI passes.
+
+```
+┌─────────────┐      ┌──────────────┐      ┌─────────────────┐
+│  Push to any │      │   CI Job     │      │  Deploy Job     │
+│  branch / PR │─────▶│ (lint,       │─────▶│ (build, push,   │
+│              │      │  typecheck,  │      │  deploy ECS)    │
+│              │      │  build)      │      │  main only      │
+└─────────────┘      └──────────────┘      └─────────────────┘
+                                                    │
+                                                    ▼
+                                          ┌─────────────────┐
+                                          │   AWS ECS       │
+                                          │   Fargate       │
+                                          └─────────────────┘
+```
+
+### CI job (runs on all branches and PRs)
+1. Checkout code
+2. Install Node.js dependencies
+3. Run `npm run lint` (ESLint on backend + frontend)
+4. Run `npm run typecheck` (TypeScript on all packages)
+5. Run `npm run build` (verify all packages compile)
+
+### Build & Deploy job (runs on `main` only, after CI passes)
+1. Configure AWS credentials (OIDC role)
+2. Login to Amazon ECR
+3. Build and push backend Docker image to ECR (`:${GITHUB_SHA}`)
+4. Build and push frontend Docker image to ECR (`:${GITHUB_SHA}`)
+5. Run Prisma migrations against RDS (`prisma migrate deploy`)
+6. Force new deployment on ECS services (backend + frontend)
+
+### Branch strategy
+- `main` — production branch. Deploys automatically on push after CI passes.
+- `feature/*` — feature branches. CI runs (lint, typecheck, build) but no deploy.
+- Pull requests — CI runs before merge; merge to `main` triggers deploy.
+
+## 9. Data Model (logical)
