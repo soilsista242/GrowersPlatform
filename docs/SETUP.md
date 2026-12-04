@@ -15,29 +15,34 @@ docs/          # Architecture, API spec, user flows, AI plan, deployment guide
 ```
 
 ## Prerequisites
+
+### Option A: Native (Node.js)
 - Node.js >= 20, npm >= 10
-- Docker (for container build/deploy)
 - PostgreSQL >= 15 (local dev, or use provided docker-compose)
 - AWS CLI + Terraform (for deployment only)
 
+### Option B: Docker (recommended for local dev)
+- Docker + Docker Compose
+
+No Node.js installation is required when using Docker.
+
 ## Local Development
 
-### 1. Install dependencies
+### Option A: Native
+
+#### 1. Install dependencies
 ```bash
-# root
-npm install
-# each package
 cd packages/shared && npm install
 cd ../backend && npm install
 cd ../frontend && npm install
 ```
 
-### 2. Database (local Postgres via Docker)
+#### 2. Database (local Postgres via Docker)
 ```bash
 docker run --name soilsista-db -e POSTGRES_USER=soilsista -e POSTGRES_PASSWORD=soilsista -e POSTGRES_DB=soilsista -p 5432:5432 -d postgres:15
 ```
 
-### 3. Environment files
+#### 3. Environment files
 
 `packages/backend/.env`:
 ```
@@ -60,7 +65,7 @@ NEXT_PUBLIC_API_URL=http://localhost:8080/api
 NEXT_PUBLIC_MAP_TILES=https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
 ```
 
-### 4. Prisma setup
+#### 4. Prisma setup
 ```bash
 cd packages/shared
 npx prisma generate
@@ -68,7 +73,7 @@ cd ../backend
 npx prisma migrate dev --name init
 ```
 
-### 5. Run dev servers
+#### 5. Run dev servers
 ```bash
 # backend (terminal 1)
 cd packages/backend && npm run dev
@@ -79,13 +84,47 @@ cd packages/frontend && npm run dev
 Frontend: `http://localhost:3000`
 Backend API: `http://localhost:8080/api`
 
+### Option B: Docker Compose
+
+#### 1. Start all services (PostgreSQL + backend + frontend)
+```bash
+docker compose up --build
+```
+
+This builds and starts:
+- `db` — PostgreSQL 15 on port 5432
+- `backend` — Express API on port 8080
+- `frontend` — Next.js on port 3000
+
+Access the app at `http://localhost:3000`.
+
+#### 2. Run Prisma migrations (against the Docker database)
+```bash
+docker compose exec backend npx prisma migrate deploy
+```
+
+#### 3. Seed the database (creates staff account)
+```bash
+docker compose exec backend npx tsx prisma/seed.ts
+```
+Staff account: `staff@soilsista.example.com` / `Staff123!`
+
+#### 4. Stop services
+```bash
+docker compose down
+```
+
+#### 5. Rebuild after code changes
+```bash
+docker compose up --build
+```
+
 ## Test Accounts
 Seed script creates one staff account:
-- `npx prisma db seed` (see `packages/backend/prisma/seed.ts`)
 - Staff: `staff@soilsista.example.com` / `Staff123!`
 
 ## Scripts (root package.json)
-- `npm run dev:backend` / `npm run dev:frontend` — run dev servers
+- `npm run dev:backend` / `npm run dev:frontend` — run dev servers (native)
 - `npm run build` — build all packages
 - `npm run lint` — lint all packages
 - `npm run typecheck` — TypeScript check all packages

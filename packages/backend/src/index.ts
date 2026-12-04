@@ -15,6 +15,8 @@ import { staffRouter } from './routes/staff';
 import { exportRouter } from './routes/export';
 import { aiRouter } from './routes/ai';
 import { errorHandler, notFound } from './middleware/error';
+import { requestId } from './middleware/requestId';
+import { responseLogger } from './middleware/logger';
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -28,8 +30,23 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
+app.use(requestId);
+app.use(responseLogger);
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'soilsista-backend' }));
+app.get('/health', async (_req, res) => {
+  let dbStatus = 'disconnected';
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    dbStatus = 'connected';
+  } catch {
+    dbStatus = 'disconnected';
+  }
+  res.json({
+    ok: dbStatus === 'connected',
+    service: 'soilsista-backend',
+    database: dbStatus,
+  });
+});
 
 // Rate limit auth routes
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 50, standardHeaders: true }));
@@ -43,6 +60,7 @@ app.use('/api/ai', aiRouter);
 
 app.use(notFound);
 app.use(errorHandler);
+
 app.listen(PORT, () => {
   console.log(`Soil Sista backend listening on :${PORT}`);
 });
