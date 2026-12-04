@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+.env.local
+*.log
+package-lock.json
+.git/
+Dockerfile
+docker-compose.yml
