@@ -151,3 +151,44 @@ AI is used to assist, not to replace staff judgement. No automated solution matc
 4. **Next-action draft suggestion** — from challenges + barriers, drafts an editable `next_action` for staff review.
 
 All AI outputs are clearly labeled as suggestions and require staff/farmer confirmation before being stored as verified.
+
+## 8. CI/CD Pipeline (GitHub Actions)
+
+The pipeline runs on every push and pull request. Deployment to production (`main`) happens only after CI passes.
+
+```
+┌─────────────┐      ┌──────────────┐      ┌─────────────────┐
+│  Push to any │      │   CI Job     │      │  Deploy Job     │
+│  branch / PR │─────▶│ (lint,       │─────▶│ (build, push,   │
+│              │      │  typecheck,  │      │  deploy ECS)    │
+│              │      │  build)      │      │  main only      │
+└─────────────┘      └──────────────┘      └─────────────────┘
+                                                    │
+                                                    ▼
+                                          ┌─────────────────┐
+                                          │   AWS ECS       │
+                                          │   Fargate       │
+                                          └─────────────────┘
+```
+
+### CI job (runs on all branches and PRs)
+1. Checkout code
+2. Install Node.js dependencies
+3. Run `npm run lint` (ESLint on backend + frontend)
+4. Run `npm run typecheck` (TypeScript on all packages)
+5. Run `npm run build` (verify all packages compile)
+
+### Build & Deploy job (runs on `main` only, after CI passes)
+1. Configure AWS credentials (OIDC role)
+2. Login to Amazon ECR
+3. Build and push backend Docker image to ECR (`:${GITHUB_SHA}`)
+4. Build and push frontend Docker image to ECR (`:${GITHUB_SHA}`)
+5. Run Prisma migrations against RDS (`prisma migrate deploy`)
+6. Force new deployment on ECS services (backend + frontend)
+
+### Branch strategy
+- `main` — production branch. Deploys automatically on push after CI passes.
+- `feature/*` — feature branches. CI runs (lint, typecheck, build) but no deploy.
+- Pull requests — CI runs before merge; merge to `main` triggers deploy.
+
+## 9. Data Model (logical)
