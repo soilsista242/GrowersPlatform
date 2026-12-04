@@ -1,6 +1,6 @@
 # Soil Sista — API Request/Response Specification (JSON)
 
-Base URL: `https://api.soilsista.example.com/api`
+Base URL: `https://api.soilsista.org/api`
 Content-Type: `application/json`
 Auth: `Authorization: Bearer <access_token>` (or HttpOnly cookie)
 

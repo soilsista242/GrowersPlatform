@@ -284,7 +284,7 @@ If you want a custom domain with HTTPS:
 1. In AWS Console, search for **CloudFront** and open it.
 2. Click **Create distribution**.
 3. **Origin domain**: Your Application Load Balancer DNS name.
-4. **Alternate domain names (CNAMEs)**: `soilsista.example.com`
+4. **Alternate domain names (CNAMEs)**: `soilsista.org`
 5. **SSL certificate**: Request or select an ACM certificate in us-east-1.
 6. Click **Create distribution**.
 

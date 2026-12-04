@@ -82,7 +82,7 @@ Backend API: `http://localhost:8080/api`
 ## Test Accounts
 Seed script creates one staff account:
 - `npx prisma db seed` (see `packages/backend/prisma/seed.ts`)
-- Staff: `staff@soilsista.example.com` / `Staff123!`
+- Staff: `staff@soilsista.org` / `Staff123!`
 
 ## Scripts (root package.json)
 - `npm run dev:backend` / `npm run dev:frontend` — run dev servers

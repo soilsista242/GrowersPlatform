@@ -69,7 +69,7 @@ The app is available at:
 - Frontend: `http://localhost:3000`
 - Backend API: `http://localhost:8080/api`
 
-**Staff test account:** `staff@soilsista.example.com` / `Staff123!`
+**Staff test account:** `staff@soilsista.org` / `Staff123!`
 
 Stop services:
 ```bash
