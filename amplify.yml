@@ -1,0 +1,40 @@
+# amplify.yml — AWS Amplify build specification
+# Deploys: frontend (static export → S3/CloudFront via Amplify Hosting)
+#          backend (Express → Lambda via serverless-http)
+
+version: 1
+
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci --workspaces
+        - cd packages/shared && npm ci && npx tsc
+    build:
+      commands:
+        - cd packages/frontend && npm ci && npm run build
+  artifacts:
+    baseDirectory: packages/frontend/out
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - packages/frontend/.next/**/*
+      - packages/shared/node_modules/**/*
+      - packages/frontend/node_modules/**/*
+
+backend:
+  phases:
+    preBuild:
+      commands:
+        - cd packages/backend && npm ci
+    build:
+      commands:
+        - cd packages/backend && npx tsc
+  artifacts:
+    baseDirectory: packages/backend/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - packages/backend/node_modules/**/*

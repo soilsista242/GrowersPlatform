@@ -1,12 +1,5 @@
 // packages/backend/src/services/farmService.ts
 import { prisma } from '../lib/prisma';
-import {
-  CreateFarmSchema,
-  SaveBoundarySchema,
-  SaveAreasSchema,
-  SaveFeaturesSchema,
-  InitiatePhotoSchema,
-} from '@soilsista/shared';
 
 export const farmService = {
   async createFarm(userId: string, data: any) {
@@ -22,6 +15,16 @@ export const farmService = {
         mapped: false,
       },
     });
+
+    // Sync farmer contact details provided at onboarding (POST /farms accepts these per API spec)
+    const userUpdates: any = {};
+    if (data.email !== undefined) userUpdates.email = data.email;
+    if (data.phone !== undefined) userUpdates.phone = data.phone ?? null;
+    if (data.whatsapp_pref !== undefined) userUpdates.whatsappPref = data.whatsapp_pref ?? false;
+    if (data.age_range !== undefined) userUpdates.ageRange = data.age_range;
+    if (Object.keys(userUpdates).length > 0) {
+      await prisma.user.update({ where: { id: userId }, data: userUpdates });
+    }
 
     await prisma.resource.create({
       data: {
@@ -184,7 +187,6 @@ export const farmService = {
     });
 
     const totalMapped = data.areas.reduce((sum: number, a: any) => sum + Number(a.area_sq_ft || 0), 0);
-    const updated = await prisma.farm.findUnique({ where: { id }, include: { landUseAreas: true } });
     return { areas: data.areas, total_mapped_sq_ft: totalMapped };
   },
 
@@ -235,6 +237,37 @@ export const farmService = {
     const s3Key = `farms/${id}/${Date.now()}_${String(data.filename).replace(/\s+/g, '_')}`;
     const uploadUrl = `${process.env.S3_UPLOAD_ENDPOINT || ''}/uploads/${s3Key}`;
     return { upload_url: uploadUrl, s3_key: s3Key, photo_url: null };
+  },
+
+  buildNeeds(farm: any) {
+    const challenges = farm.challenges || [];
+    const followUp = (farm.followUps || [])[0];
+    const resources = farm.resources;
+
+    const mainLimitations: string[] = [];
+    for (const c of challenges) {
+      const parts = [];
+      if (c.constraint) parts.push(String(c.constraint));
+      if (c.urgentNeed) parts.push(`urgent: ${c.urgentNeed}`);
+      if (c.barrier) parts.push(`barrier: ${c.barrier}`);
+      if (parts.length) mainLimitations.push(parts.join(' — '));
+    }
+    if (resources) {
+      if (!resources.waterSource) mainLimitations.push('Water source not reported');
+      if (!resources.electricity) mainLimitations.push('Electricity access not reported');
+    }
+    if (mainLimitations.length === 0) mainLimitations.push('No limitations reported');
+
+    return {
+      farm_id: farm.id,
+      main_limitations: mainLimitations,
+      immediate_need: challenges[0]?.urgentNeed ?? null,
+      underlying_barrier: challenges[0]?.barrier ?? null,
+      next_action: followUp?.nextAction ?? null,
+      next_action_editable: true,
+      follow_up_status: followUp?.status ?? null,
+      staff_notes: followUp?.notes ?? null,
+    };
   },
 
   buildOverview(farm: any) {

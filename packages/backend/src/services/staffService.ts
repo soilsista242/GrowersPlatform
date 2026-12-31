@@ -2,7 +2,7 @@
 import { prisma } from '../lib/prisma';
 
 export const staffService = {
-  async listFarms(params: any, userId: string) {
+  async listFarms(params: any, _userId: string) {
     const page = Math.max(parseInt(String(params.page ?? '1'), 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(String(params.limit ?? '20'), 10) || 20, 1), 100);
     const skip = (page - 1) * limit;
@@ -21,8 +21,8 @@ export const staffService = {
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
+          farmer: true,
           followUps: { orderBy: { updatedAt: 'desc' }, take: 1 },
-          _count: { select: { feedback: true } },
         },
       }),
       prisma.farm.count({ where }),
@@ -32,7 +32,8 @@ export const staffService = {
       farms: farms.map((f: any) => ({
         id: f.id,
         farm_name: f.farmName,
-        farmer_name: f.farmerId,
+        farmer_name: f.farmer?.name ?? null,
+        phone: f.farmer?.phone ?? null,
         island: f.island,
         producer_type: f.producerType,
         land_access: f.landAccess,
@@ -46,7 +47,7 @@ export const staffService = {
     };
   },
 
-  async getFarmById(id: string, userId: string) {
+  async getFarmById(id: string, _userId: string) {
     const farm = await prisma.farm.findUnique({
       where: { id },
       include: {

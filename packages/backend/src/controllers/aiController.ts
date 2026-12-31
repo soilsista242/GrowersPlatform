@@ -1,6 +1,5 @@
 // packages/backend/src/controllers/aiController.ts
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { aiService } from '../services/aiService';
 import {
   AIChatSchema,

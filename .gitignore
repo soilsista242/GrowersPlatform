@@ -10,3 +10,8 @@ package-lock.json
 .turbo/
 .vercel/
 *.tsbuildinfo
+.terraform/
+terraform.tfstate
+terraform.tfstate.backup
+tfplan
+*.lock.hcl

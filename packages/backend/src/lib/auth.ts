@@ -50,14 +50,14 @@ export function setAuthCookies(res: Response, accessToken: string, refreshToken:
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? 'strict' : 'lax',
-    path: '/auth/refresh',
+    path: '/api/auth/refresh',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }
 
 export function clearAuthCookies(res: Response) {
   res.clearCookie('access_token', { path: '/' });
-  res.clearCookie('refresh_token', { path: '/auth/refresh' });
+  res.clearCookie('refresh_token', { path: '/api/auth/refresh' });
 }
 
 export function getTokenFromRequest(req: Request): string | null {

@@ -26,7 +26,7 @@ export const GeoJSONPointSchema = z.object({
 });
 export const GeoJSONPolygonSchema = z.object({
   type: z.literal('Polygon'),
-  coordinates: z.array(z.array(z.array(z.tuple([z.number(), z.number()])))),
+  coordinates: z.array(z.array(z.tuple([z.number(), z.number()]))),
 });
 
 // Farm essential info (Section 1)
@@ -141,7 +141,7 @@ export const AISuggestNextActionSchema = z.object({
 // Export
 export const ExportSchema = z.object({
   format: z.enum(['csv','json']).default('json'),
-  include_pii: z.boolean().default(false),
+  include_pii: z.union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')]).default(false),
 });
 
 export type CreateFarmInput = z.infer<typeof CreateFarmSchema>;

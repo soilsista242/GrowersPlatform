@@ -1,6 +1,5 @@
 // packages/backend/src/controllers/feedbackController.ts
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { feedbackService } from '../services/feedbackService';
 import { FeedbackSchema } from '@soilsista/shared';
 

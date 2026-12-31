@@ -1,55 +1,54 @@
 # Soil Sista — Software Architecture (Phase 1)
 
 ## 1. Overview
+
 Soil Sista Phase 1 is a farm onboarding and pilot-feedback application for 25 farms across The Bahamas and the Caribbean. It captures essential farm information, satellite-mapped property boundaries and land-use areas, problem evidence, an auto-generated Farm Overview and Farm Needs Summary, and farmer feedback. Soil Sista staff maintain an authorized view of all farms with follow-up tracking and data export.
 
 ## 2. Tech Stack
+
 | Layer | Technology |
 |-------|------------|
-| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, React Leaflet (map drawing) |
-| Backend | Express.js, TypeScript |
+| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS, static export → Amplify Hosting |
+| Backend | Express.js, TypeScript → AWS Lambda (Amplify serverless, via `serverless-http`) |
 | ORM / DB client | Prisma (PostgreSQL) |
 | Database | PostgreSQL (Amazon RDS) |
 | File storage | Amazon S3 (photos, soil-test PDFs) |
 | Auth | JWT access tokens + refresh tokens (HttpOnly cookies) |
-| AI | AWS Bedrock (Claude) via AWS SDK |
+| AI | AWS Bedrock (Claude) via backend proxy |
 | Maps | Leaflet + Esri World Imagery satellite basemap |
-| Deployment | AWS ECS Fargate (containers), RDS, S3, CloudFront, CodePipeline/GitHub Actions |
-| IaC | Terraform |
-| CI/CD | GitHub Actions |
+| Deployment | AWS Amplify (frontend static + backend Lambda) |
+| CI/CD | AWS Amplify console (Git-connected, `amplify.yml`) |
 
 ## 3. High-Level Architecture
+
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                      Clients (Web / Mobile web)             │
 └────────────────────────┬────────────────────────────────────┘
                          │ HTTPS (TLS 1.2+)
          ┌───────────────▼───────────────┐
-         │       Amazon CloudFront       │  (CDN + edge TLS)
-         └───────────────┬───────────────┘
-                         │
-         ┌───────────────▼───────────────┐
-         │   Next.js (frontend, SSR/SSG) │  ECS Fargate
+         │   Amplify Hosting (Frontend)  │  Next.js static export (S3 + CloudFront)
          └───────────────┬───────────────┘
                          │ API calls (JSON)
          ┌───────────────▼───────────────┐
-         │   Express.js (backend API)    │  ECS Fargate
+         │   Amplify Backend (Lambda)    │  Express.js via serverless-http
          └───────────┬───────┬───────────┘
                      │       │
-      ┌──────────────┘       └──────────────┐
-      │                                     │
-┌─────▼─────────┐                 ┌────────▼─────────┐
-│  PostgreSQL   │                 │  Amazon S3       │
-│  (Amazon RDS) │                 │  (photos/PDFs)   │
-└───────────────┘                 └──────────────────┘
-      │
-┌─────▼─────────┐
+       ┌─────────────┘       └─────────────┐
+       │                                   │
+┌──────▼────────┐                 ┌────────▼────────┐
+│  PostgreSQL   │                 │  Amazon S3      │
+│  (Amazon RDS) │                 │  (photos/PDFs)  │
+└───────────────┘                 └─────────────────┘
+       │
+┌──────▼────────┐
 │  AWS Bedrock  │  (Claude — AI chat, photo analysis, summarization)
 └───────────────┘
 ```
 
 ## 4. Backend Layered Architecture
-The Express backend follows a clean layered separation of concerns. Each layer has a single responsibility and depends only on the layer below it.
+
+The Express backend follows a clean layered separation of concerns. Each layer has a single responsibility and depends only on the layer below it. The app is wrapped with `serverless-http` for AWS Lambda deployment.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -87,6 +86,10 @@ The Express backend follows a clean layered separation of concerns. Each layer h
 │  • JWT sign/verify, cookie helpers                                 │
 │  • Global error handler, auth middleware, role guard               │
 └───────────────────────────────────────────────────────────────────┘
+
+Entry points:
+- `src/index.ts` — Express `app.listen()` for local/dev
+- `src/lambda.ts` — `serverless(app)` handler for AWS Lambda
 ```
 
 Request flow: `routes` → `controllers` → `services` → `lib` (Prisma / Bedrock). Routes are thin; controllers orchestrate; services contain all data access and business logic; lib provides shared infrastructure.
@@ -102,6 +105,7 @@ Request flow: `routes` → `controllers` → `services` → `lib` (Prisma / Bedr
 | Middleware | `src/middleware/` | Error handling, authentication, role-based access |
 
 ### Current services
+
 - `authService` — registration, login, logout, token refresh, get-me
 - `farmService` — farm CRUD, boundary, areas, features, photo upload, Farm Overview computation
 - `feedbackService` — farmer feedback create/read
@@ -110,6 +114,7 @@ Request flow: `routes` → `controllers` → `services` → `lib` (Prisma / Bedr
 - `aiService` — Bedrock chat, photo analysis, feedback summarization, next-action suggestion
 
 ## 5. Data Model (logical)
+
 ```
 farmer                id, name, email, phone, whatsapp_pref, age_range, created_at
 farm                  id, farmer_id, name, island, settlement, producer_type, land_access,
@@ -136,6 +141,7 @@ user (staff)          id, email, password_hash, role (staff|admin), created_at
 Unknown/optional fields do not block onboarding — all farmer-facing fields except name/contact are nullable.
 
 ## 6. Security & Data Protection
+
 - JWT access token (short-lived) + refresh token in HttpOnly, Secure, SameSite=Strict cookies.
 - Role-based access: `farmer` owns their farm records; `staff`/`admin` can view all farms and update follow-up status.
 - Farm boundaries, photos, contact details are **not public** — no unauthenticated endpoints expose them.
@@ -144,7 +150,9 @@ Unknown/optional fields do not block onboarding — all farmer-facing fields exc
 - Rate limiting on auth and submission endpoints; input validation with Zod; CORS restricted to frontend domain.
 
 ## 7. AI Integration (Phase 1)
+
 AI is used to assist, not to replace staff judgement. No automated solution matching in Phase 1.
+
 1. **Onboarding chat assistant** — helps farmers fill the form (text/voice-friendly), answers in local context.
 2. **Photo problem analysis** — uploaded farm photos analyzed for rockiness, erosion, flooding, dry soil; returns suggested `sub_type` + confidence; marked `farmer_reported` until staff verify.
 3. **Feedback summarization** — aggregates pilot feedback into recurring themes for Soil Sista staff.

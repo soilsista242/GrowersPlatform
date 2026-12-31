@@ -2,13 +2,7 @@
 import { authService } from '../services/authService';
 import { prisma } from '../lib/prisma';
 import bcrypt from 'bcryptjs';
-import {
-  signAccessToken,
-  signRefreshToken,
-  setAuthCookies,
-  clearAuthCookies,
-  verifyRefreshToken,
-} from '../lib/auth';
+import { verifyRefreshToken } from '../lib/auth';
 
 jest.mock('../lib/prisma', () => ({
   prisma: {

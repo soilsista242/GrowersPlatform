@@ -1,6 +1,5 @@
 // packages/backend/src/__tests__/farmServiceOverview.test.ts
 import { farmService } from '../services/farmService';
-import { prisma } from '../lib/prisma';
 
 jest.mock('../lib/prisma', () => ({
   prisma: {

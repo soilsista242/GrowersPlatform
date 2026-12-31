@@ -11,13 +11,14 @@ Farm onboarding, mapping, and pilot-feedback platform for Soil Sista. Phase 1 ta
 | Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS |
 | Backend | Express.js, TypeScript |
 | ORM / DB | Prisma (PostgreSQL) |
+| Database | PostgreSQL (Amazon RDS or local Docker) |
 | File storage | Amazon S3 (photos, soil-test PDFs) |
 | Auth | JWT access + refresh tokens (HttpOnly cookies) |
 | AI | AWS Bedrock (Claude) via backend proxy |
 | Maps | Leaflet + Esri World Imagery satellite basemap |
-| Deployment | AWS ECS Fargate, RDS, S3, CloudFront |
-| IaC | Terraform |
-| CI/CD | GitHub Actions |
+| Deployment | Docker Compose (local) or AWS Amplify (production) |
+| IaC | Terraform (AWS) |
+| CI/CD | GitHub Actions (ECS) or AWS Amplify console |
 
 ## Repository Layout
 
@@ -25,12 +26,14 @@ Farm onboarding, mapping, and pilot-feedback platform for Soil Sista. Phase 1 ta
 packages/
   shared/      # TypeScript types, Zod schemas, Prisma schema (shared)
   backend/     # Express.js API (layered: routes → controllers → services)
-  frontend/    # Next.js 14 App Router (boilerplate — UI designs pending)
+  frontend/    # Next.js 14 App Router
 infrastructure/
   terraform/   # AWS IaC (VPC, RDS, S3, ECS, security groups)
-docs/          # Architecture, API spec, user flows, AI plan, deployment guide
 .github/
-  workflows/   # CI/CD pipeline
+  workflows/   # GitHub Actions CI/CD pipeline
+amplify.yml    # AWS Amplify build specification
+docs/          # Architecture, API spec, user flows, AI plan, deployment guide
+postman/       # Postman collection for API testing
 ```
 
 ## Documentation
@@ -40,15 +43,16 @@ docs/          # Architecture, API spec, user flows, AI plan, deployment guide
 | Architecture | `docs/ARCHITECTURE.md` | Service boundaries, layered backend, data model, security, AI guardrails |
 | API Specification | `docs/API_SPEC.md` | JSON request/response spec for all endpoints |
 | User Flows | `docs/USER_FLOWS.md` | Farmer onboarding, mapping, feedback, staff dashboard |
-| User Flows & Postman Tests | `docs/USER_FLOWS_POSTMAN.md` | End-to-end user flows, Postman test cases, request/response payloads for all actors |
+| User Flows & Postman Tests | `docs/USER_FLOWS_POSTMAN.md` | End-to-end user flows, Postman test cases |
 | AI Integration | `docs/AI_INTEGRATION.md` | Bedrock Claude use cases and human-in-the-loop design |
-| Deployment | `docs/DEPLOYMENT.md` | AWS setup: VPC, RDS, S3, ECS, CloudFront, custom domain setup |
-| AWS IAM Setup | `docs/AWS_IAM_SETUP.md` | Step-by-step IAM user creation, access keys, GitHub Secrets setup (for beginners) |
-| Setup | `docs/SETUP.md` | Local development, Docker, environment variables, test accounts |
+| Deployment | `docs/DEPLOYMENT.md` | AWS setup: VPC, RDS, S3, ECS, CloudFront, custom domain |
+| AWS IAM Setup | `docs/AWS_IAM_SETUP.md` | Step-by-step IAM user creation, access keys, GitHub Secrets |
+| Setup | `docs/SETUP.md` | Local development (Docker Compose), Amplify deploy, env vars |
+| Endpoints & Testing | `docs/ENDPOINTS_TESTING.md` | Backend endpoint reference and testing flows |
 
 ## Quick Start
 
-### Option A: Docker Compose (recommended)
+### Option A: Docker Compose (recommended for local development)
 
 ```bash
 # Clone the repo
@@ -76,56 +80,24 @@ Stop services:
 docker compose down
 ```
 
-### Option B: Native Node.js
+### Option B: AWS Amplify (production deployment)
 
-Prerequisites: Node.js >= 20, PostgreSQL >= 15.
-
-```bash
-# Install dependencies
-cd packages/shared && npm install
-cd ../backend && npm install
-cd ../frontend && npm install
-
-# Set up environment files (see docs/SETUP.md for full contents)
-# packages/backend/.env and packages/frontend/.env.local
-
-# Generate Prisma client and run migrations
-cd packages/shared && npx prisma generate
-cd ../backend && npx prisma migrate dev --name init
-
-# Start dev servers
-cd packages/backend && npm run dev      # :8080
-cd packages/frontend && npm run dev     # :3000
-```
-
-See `docs/SETUP.md` for complete environment variable reference.
-
-## Deployment to AWS
-
-See `docs/DEPLOYMENT.md` for the full Terraform + GitHub Actions deployment pipeline.
-
-See `docs/AWS_IAM_SETUP.md` for step-by-step IAM user creation, access key retrieval, and GitHub Secrets configuration (for beginners).
-
-Required GitHub Secrets:
-- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
-- `AWS_REGION`
-- `ECR_REGISTRY`
-- `ECS_CLUSTER`, `ECS_SERVICE_BACKEND`, `ECS_SERVICE_FRONTEND`
-- `DB_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`
-- `BEDROCK_MODEL_ID`
-
-Push to `main` triggers: lint/typecheck/test → build & push images to ECR → Prisma migrations → ECS service deployment.
+1. Push code to a GitHub repository
+2. Connect the repo in the AWS Amplify console
+3. Amplify detects `amplify.yml` and builds:
+   - Frontend: Next.js static export → Amplify Hosting (S3 + CloudFront)
+   - Backend: Express → AWS Lambda via `serverless-http`
+4. Set environment variables in the Amplify console (see `docs/SETUP.md`)
+5. Run Prisma migrations against your RDS database
 
 ## Phase 1 Scope
 
-1. **Collect essential farm information** — farmer/site details, goals, resources, challenges (unknown answers never block onboarding)
-2. **Locate and visually document the farm** — satellite map boundary drawing, land-use area classification, feature/problem markers, photo attachments
+1. **Collect essential farm information** — farmer/site details, goals, resources, challenges
+2. **Locate and visually document the farm** — satellite map boundary drawing, land-use area classification, feature/problem markers
 3. **Farm Overview & Needs Summary** — auto-generated map, area percentages, production/resources/challenges, editable next action
 4. **Farmer feedback** — usefulness rating, feature interest, trials/training, willingness to pay
 5. **Staff views & export** — authorized view of all farms, follow-up status tracking, CSV/JSON export
 
-Data protection: farm boundaries, photos, and contact details are not public; anonymized reporting is opt-in.
-
 ## Contributing
 
-This is a Phase 1 pilot build. The frontend is intentionally a boilerplate — UI designs will be added in a subsequent phase. All backend API contracts are specified in `docs/API_SPEC.md`. All commits go through feature branches → CI → PR → main (production).
+This is a Phase 1 pilot build. All backend API contracts are specified in `docs/API_SPEC.md`. All commits go through feature branches → PR → main.

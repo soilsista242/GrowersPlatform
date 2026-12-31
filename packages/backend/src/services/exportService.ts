@@ -2,7 +2,7 @@
 import { prisma } from '../lib/prisma';
 
 export const exportService = {
-  async exportFarms(params: any, userId: string) {
+  async exportFarms(params: any, _userId: string) {
     const format = params.format ?? 'json';
     const include_pii = params.include_pii === 'true' || params.include_pii === true;
 

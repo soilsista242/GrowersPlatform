@@ -1,6 +1,5 @@
 // packages/backend/src/controllers/exportController.ts
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { exportService } from '../services/exportService';
 import { ExportSchema } from '@soilsista/shared';
 

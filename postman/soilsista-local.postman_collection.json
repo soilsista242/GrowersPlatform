@@ -1,0 +1,752 @@
+{
+  "info": {
+    "_postman_id": "soil-sista-local-0001",
+    "name": "Soil Sista API (Local Docker)",
+    "description": "Local stack: frontend http://localhost:3000, backend http://localhost:8080/api, Postgres localhost:5432.\n\nAuth uses HttpOnly cookies (access_token) set by login/register - Postman's cookie jar sends them automatically. Run requests top-to-bottom: Register/Login -> Create Farm (saves farm_id env var) -> Boundary/Areas/Features/Feedback -> login as Staff -> Staff/Export.\n\nSeeded staff: staff@soilsista.example.com / Staff123!\n\nNote: GET /farms/:id/overview, GET /farms/:id/needs and PUT /farms/:id/follow-up from docs/API_SPEC.md are not implemented in the backend yet. AI routes require real AWS Bedrock credentials and return an error locally.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{root_url}}/health",
+              "host": [],
+              "path": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register farmer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Farmer\",\n  \"email\": \"{{farmer_email}}\",\n  \"phone\": \"+12425550100\",\n  \"whatsapp_pref\": true,\n  \"password\": \"{{farmer_password}}\",\n  \"role\": \"farmer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201 || pm.response.code === 200) { const j = pm.response.json(); const id = (j.user && j.user.id) || j.id; if (id) pm.environment.set('farmer_id', id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as farmer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{farmer_email}}\",\n  \"password\": \"{{farmer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /auth/me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/refresh",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Farms (farmer)",
+      "item": [
+        {
+          "name": "Create farm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/farms",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "farms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"farmer_name\": \"Jane Farmer\",\n  \"email\": \"jane.farmer@example.com\",\n  \"phone\": \"+12425550100\",\n  \"whatsapp_pref\": true,\n  \"age_range\": \"36-45\",\n  \"farm_name\": \"Jane's Test Plot\",\n  \"island\": \"New Providence\",\n  \"settlement\": \"Nassau\",\n  \"producer_type\": \"smallholder\",\n  \"land_access\": \"own\",\n  \"goal\": \"increase_yield\",\n  \"goal_description\": \"Grow more vegetables year-round\",\n  \"production_status\": \"active\",\n  \"water_source\": \"well\",\n  \"water_reliability\": \"seasonal\",\n  \"water_storage\": \"5000 gallon tank\",\n  \"electricity\": true,\n  \"soil_conditions\": \"Sandy, needs organic matter\",\n  \"land_prep_method\": \"tractor\",\n  \"equipment_access\": \"borrow\",\n  \"constraint\": \"High input costs\",\n  \"urgent_need\": \"Irrigation support\",\n  \"barrier\": \"cost\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201 || pm.response.code === 200) { const j = pm.response.json(); const id = (j.farm && j.farm.id) || j.id; if (id) pm.environment.set('farm_id', id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get farm",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/farms/{{farm_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "farms",
+                "{{farm_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update farm",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/farms/{{farm_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "farms",
+                "{{farm_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"farm_name\": \"Jane's Test Plot (updated)\",\n  \"island\": \"New Providence\",\n  \"soil_conditions\": \"Sandy loam, amended with compost\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Save boundary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/farms/{{farm_id}}/boundary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "farms",
+                "{{farm_id}}",
+                "boundary"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"geojson\": {\n    \"type\": \"Polygon\",\n    \"coordinates\": [\n      [\n        [\n          -77.36,\n          25.03\n        ],\n        [\n          -77.34,\n          25.03\n        ],\n        [\n          -77.34,\n          25.05\n        ],\n        [\n          -77.36,\n          25.05\n        ],\n        [\n          -77.36,\n          25.03\n        ]\n      ]\n    ]\n  },\n  \"total_acres\": 2.5,\n  \"total_sq_ft\": 108900,\n  \"estimated_size\": false,\n  \"center_lat\": 25.04,\n  \"center_lng\": -77.35\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Save land-use areas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/farms/{{farm_id}}/areas",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "farms",
+                "{{farm_id}}",
+                "areas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"areas\": [\n    {\n      \"type\": \"cultivated\",\n      \"area_sq_ft\": 60000,\n      \"geojson\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [\n          [\n            [\n              -77.36,\n              25.03\n            ],\n            [\n              -77.34,\n              25.03\n            ],\n            [\n              -77.34,\n              25.05\n            ],\n            [\n              -77.36,\n              25.05\n            ],\n            [\n              -77.36,\n              25.03\n            ]\n          ]\n        ]\n      }\n    },\n    {\n      \"type\": \"unused_potential\",\n      \"area_sq_ft\": 48900,\n      \"geojson\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [\n          [\n            [\n              -77.36,\n              25.03\n            ],\n            [\n              -77.34,\n              25.03\n            ],\n            [\n              -77.34,\n              25.05\n            ],\n            [\n              -77.36,\n              25.05\n            ],\n            [\n              -77.36,\n              25.03\n            ]\n          ]\n        ]\n      }\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add features",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/farms/{{farm_id}}/features",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "farms",
+                "{{farm_id}}",
+                "features"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"features\": [\n    {\n      \"type\": \"water\",\n      \"sub_type\": null,\n      \"location\": {\n        \"type\": \"Point\",\n        \"coordinates\": [\n          -77.35,\n          25.04\n        ]\n      },\n      \"description\": \"Well near north edge\",\n      \"status\": \"farmer_reported\",\n      \"photo_url\": null\n    },\n    {\n      \"type\": \"problem\",\n      \"sub_type\": \"poor_drainage\",\n      \"location\": {\n        \"type\": \"Point\",\n        \"coordinates\": [\n          -77.355,\n          25.045\n        ]\n      },\n      \"description\": \"Water pools after rain\",\n      \"status\": \"farmer_reported\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Initiate photo upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/farms/{{farm_id}}/photos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "farms",
+                "{{farm_id}}",
+                "photos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"plot.jpg\",\n  \"content_type\": \"image/jpeg\",\n  \"caption\": \"Whole plot from the road\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feedback",
+      "item": [
+        {
+          "name": "Submit feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/feedback/{{farm_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "feedback",
+                "{{farm_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"overview_usefulness\": 4,\n  \"most_useful\": \"Land-use percentages\",\n  \"unclear\": \"How sizes are estimated\",\n  \"missing\": \"Weather forecasts\",\n  \"top3_features\": [\n    \"Boundary mapping\",\n    \"Land-use areas\",\n    \"Next-step summary\"\n  ],\n  \"interested_in_trials\": true,\n  \"training_wanted\": \"Irrigation basics\",\n  \"training_format\": \"in_person\",\n  \"willing_to_pay\": true,\n  \"price_range\": \"$10-$25\",\n  \"payment_value_explanation\": \"Worth it if it saves water\",\n  \"anonymized_reporting_opt_in\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get feedback",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/feedback/{{farm_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "feedback",
+                "{{farm_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "item": [
+        {
+          "name": "Login as staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staff_email}}\",\n  \"password\": \"{{staff_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List farms (staff)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/staff/farms?page=1&limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "staff",
+                "farms"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get farm (staff)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/staff/farms/{{farm_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "staff",
+                "farms",
+                "{{farm_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update follow-up",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/staff/farms/{{farm_id}}/follow-up",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "staff",
+                "farms",
+                "{{farm_id}}",
+                "follow-up"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"next_action\": \"Arrange irrigation demo visit\",\n  \"status\": \"pending\",\n  \"notes\": \"Farmer requested in-person training\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Export",
+      "item": [
+        {
+          "name": "Export farms JSON",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/export/farms?format=json&include_pii=false",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "export",
+                "farms"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "include_pii",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI (requires AWS Bedrock credentials)",
+      "item": [
+        {
+          "name": "Chat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ai/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ai",
+                "chat"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"How often should I water tomatoes in sandy soil?\",\n  \"farm_id\": \"{{farm_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Analyze photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ai/analyze-photo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ai",
+                "analyze-photo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photo_url\": \"https://example.com/plot.jpg\",\n  \"farm_id\": \"{{farm_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Summarize feedback (staff)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ai/summarize-feedback",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ai",
+                "summarize-feedback"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"farm_ids\": [\n    \"{{farm_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Suggest next action",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/ai/suggest-next-action",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ai",
+                "suggest-next-action"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"farm_id\": \"{{farm_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.plot.ly https://cdn.bokeh.org https://cdn.holoviz.org; style-src 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.plot.ly https://cdn.bokeh.org https://cdn.holoviz.org; img-src data: blob:; font-src data: https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.plot.ly https://cdn.bokeh.org https://cdn.holoviz.org; media-src data: blob:; connect-src 'none'; worker-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<html lang="en">
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><style id="kilo-html-render-theme">:root{color-scheme:dark;--background:rgb(17, 17, 17);--foreground:rgb(212, 212, 212);--muted:rgb(51, 51, 51);--muted-foreground:rgb(163, 163, 163);--card:rgb(24, 24, 24);--card-foreground:rgb(212, 212, 212);--popover:rgb(43, 43, 43);--popover-foreground:rgb(212, 212, 212);--secondary:oklch(0.869938 0.0000433445 none / 0.05);--secondary-foreground:rgb(212, 212, 212);--border:rgba(255, 255, 255, 0.1);--input:rgba(255, 255, 255, 0.1);--ring:rgb(255, 221, 0);--primary:rgb(255, 221, 0);--primary-foreground:rgb(31, 31, 31);--accent:oklch(0.869938 0.0000433445 none / 0.05);--accent-foreground:rgb(212, 212, 212);--destructive:rgb(248, 113, 113);--success:rgb(74, 222, 128);--warning:rgb(251, 191, 36);--info:rgb(96, 165, 250);--chart-1:#60a5fa;--chart-2:#fb923c;--chart-3:#34d399;--chart-4:#facc15;--chart-5:#f472b6;--chart-6:#a78bfa;--radius:.625rem;--font-sans:"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;--font-mono:"Source Code Pro Variable", "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}html{color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}body{margin:0}code,kbd,pre,samp{font-family:var(--font-mono)}:where(:focus-visible){outline:2px solid var(--ring);outline-offset:-2px}html{background:var(--background)}body{padding:24px}</style>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #1e293b; }
+    .container { max-width: 900px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 24px; margin-bottom: 4px; }
+    h2 { font-size: 18px; margin: 20px 0 10px; color: #334155; }
+    .subtitle { color: #64748b; margin-bottom: 20px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: white; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0; }
+    .card h3 { font-size: 14px; margin-bottom: 10px; }
+    .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    .row:last-child { border-bottom: none; }
+    .label { color: #64748b; }
+    .value { font-weight: 500; color: #0f172a; }
+    .value.url { color: #2563eb; font-size: 11px; word-break: break-all; }
+    .status { display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 500; }
+    .status.running { background: #dcfce7; color: #166534; }
+    .status.available { background: #dbeafe; color: #1e40af; }
+    .status.blocked { background: #fee2e2; color: #991b1b; }
+    .arch { background: white; border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0; margin-bottom: 20px; text-align: center; }
+    .arch svg { max-width: 100%; height: auto; }
+    .dns-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 12px; margin-top: 10px; font-size: 13px; }
+    .dns-box code { background: #e0f2fe; padding: 2px 6px; border-radius: 4px; font-size: 11px; display: inline-block; margin: 2px; }
+    .preview-link { display: inline-block; margin-top: 6px; padding: 6px 12px; background: #2563eb; color: white; border-radius: 6px; text-decoration: none; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Soil Sista — AWS Dashboard</h1>
+    <p class="subtitle">Account: 763145378003 | Region: us-east-1</p>
+
+    <h2>Architecture</h2>
+    <div class="arch">
+      <svg viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg">
+        <rect x="270" y="5" width="160" height="35" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+        <text x="350" y="28" text-anchor="middle" font-size="12" fill="#475569">Internet</text>
+        <line x1="350" y1="40" x2="350" y2="55" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="270" y="55" width="160" height="35" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+        <text x="350" y="78" text-anchor="middle" font-size="12" fill="#92400e">Route 53 (soilsista.org)</text>
+        <line x1="350" y1="90" x2="350" y2="105" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="270" y="105" width="160" height="35" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+        <text x="350" y="128" text-anchor="middle" font-size="12" fill="#1e40af">ALB (soilsista-alb)</text>
+        <line x1="350" y1="140" x2="220" y2="160" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="350" y1="140" x2="480" y2="160" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="140" y="160" width="160" height="35" rx="6" fill="#e0e7ff" stroke="#6366f1"/>
+        <text x="220" y="183" text-anchor="middle" font-size="11" fill="#3730a3">Frontend TG (:3000)</text>
+        <rect x="380" y="160" width="160" height="35" rx="6" fill="#e0e7ff" stroke="#6366f1"/>
+        <text x="460" y="183" text-anchor="middle" font-size="11" fill="#3730a3">Backend TG (:8080)</text>
+        <line x1="220" y1="195" x2="220" y2="215" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="460" y1="195" x2="460" y2="215" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="140" y="215" width="160" height="35" rx="6" fill="#fce7f3" stroke="#ec4899"/>
+        <text x="220" y="238" text-anchor="middle" font-size="11" fill="#9d174d">ECS Frontend (Next.js)</text>
+        <rect x="380" y="215" width="160" height="35" rx="6" fill="#fce7f3" stroke="#ec4899"/>
+        <text x="460" y="238" text-anchor="middle" font-size="11" fill="#9d174d">ECS Backend (Express)</text>
+        <line x1="460" y1="250" x2="460" y2="270" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="380" y="270" width="160" height="35" rx="6" fill="#dcfce7" stroke="#22c55e"/>
+        <text x="460" y="293" text-anchor="middle" font-size="11" fill="#166534">RDS PostgreSQL</text>
+        <line x1="460" y1="305" x2="460" y2="320" stroke="#94a3b8" stroke-width="2"/>
+        <rect x="380" y="320" width="160" height="30" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+        <text x="460" y="340" text-anchor="middle" font-size="11" fill="#92400e">S3 (Uploads)</text>
+      </svg>
+    </div>
+
+    <h2>Running Services</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>VPC & Networking</h3>
+        <div class="row"><span class="label">VPC</span><span class="value">soilsista-pilot-vpc</span></div>
+        <div class="row"><span class="label">Public Subnets</span><span class="value">2 (10.0.0.0/24, 10.0.1.0/24)</span></div>
+        <div class="row"><span class="label">Private Subnets</span><span class="value">2 (10.0.10.0/24, 10.0.11.0/24)</span></div>
+        <div class="row"><span class="label">NAT Gateway</span><span class="value">1</span></div>
+        <div class="row"><span class="label">Security Groups</span><span class="value">ALB, ECS, RDS</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Load Balancer</h3>
+        <div class="row"><span class="label">ALB</span><span class="value active">soilsista-pilot-alb (active)</span></div>
+        <div class="row"><span class="label">DNS</span><span class="value url">soilsista-pilot-alb-958634929.us-east-1.elb.amazonaws.com</span></div>
+        <div class="row"><span class="label">Target Groups</span><span class="value">Frontend (:3000), Backend (:8080)</span></div>
+        <div class="row"><span class="label">Listener</span><span class="value">Port 80 (HTTP)</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Database</h3>
+        <div class="row"><span class="label">RDS PostgreSQL</span><span class="value available">soilsista-pilot-db (available)</span></div>
+        <div class="row"><span class="label">Engine</span><span class="value">PostgreSQL 18.3</span></div>
+        <div class="row"><span class="label">Endpoint</span><span class="value url">soilsista-pilot-db.cotowi4w42dr.us-east-1.rds.amazonaws.com</span></div>
+        <div class="row"><span class="label">DB Name</span><span class="value">soilsista</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Storage</h3>
+        <div class="row"><span class="label">S3 Bucket</span><span class="value">soilsista-uploads-pilot</span></div>
+        <div class="row"><span class="label">Access</span><span class="value">Private (public access blocked)</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Container Registry</h3>
+        <div class="row"><span class="label">ECR Backend</span><span class="value">soilsista-backend</span></div>
+        <div class="row"><span class="label">ECR Frontend</span><span class="value">soilsista-frontend</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Secrets</h3>
+        <div class="row"><span class="label">DB URL</span><span class="value">soilsista/db-url</span></div>
+        <div class="row"><span class="label">JWT Secrets</span><span class="value">soilsista/jwt-secrets</span></div>
+        <div class="row"><span class="label">DB Password</span><span class="value">soilsista-pilot-db-password</span></div>
+      </div>
+
+      <div class="card">
+        <h3>DNS (Route 53)</h3>
+        <div class="row"><span class="label">Hosted Zone</span><span class="value">soilsista.org</span></div>
+        <div class="row"><span class="label">Zone ID</span><span class="value">Z02407242PEZ9N78XU698</span></div>
+        <div class="row"><span class="label">Frontend Record</span><span class="value">soilsista.org → ALB</span></div>
+        <div class="row"><span class="label">Backend Record</span><span class="value">api.soilsista.org → ALB</span></div>
+        <div class="dns-box">
+          <strong>Squarespace DNS Update:</strong><br>
+          Update your Squarespace domain's nameservers to:<br>
+          <code>ns-1183.awsdns-19.org</code><br>
+          <code>ns-1583.awsdns-05.co.uk</code><br>
+          <code>ns-202.awsdns-25.com</code><br>
+          <code>ns-753.awsdns-30.net</code>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>ECS</h3>
+        <div class="row"><span class="label">Cluster</span><span class="value">soilsista-pilot</span></div>
+        <div class="row"><span class="label">Services</span><span class="value" style="color:#dc2626;">None running</span></div>
+        <div class="row"><span class="label">Task Definitions</span><span class="value" style="color:#dc2626;">None registered</span></div>
+        <div class="row"><span class="label">Status</span><span class="value" style="color:#dc2626;">Needs iam:PassRole permission</span></div>
+      </div>
+    </div>
+
+    <h2>Preview URLs</h2>
+    <div class="card">
+      <div class="row">
+        <span class="label">Frontend (ALB)</span>
+        <a class="preview-link" href="http://soilsista-pilot-alb-958634929.us-east-1.elb.amazonaws.com" target="_blank">Open Frontend</a>
+      </div>
+      <div class="row">
+        <span class="label">Backend API (ALB)</span>
+        <a class="preview-link" href="http://soilsista-pilot-alb-958634929.us-east-1.elb.amazonaws.com/api/health" target="_blank">Open API Health</a>
+      </div>
+      <div class="row">
+        <span class="label">Frontend (DNS - pending)</span>
+        <span class="value url">https://soilsista.org</span>
+      </div>
+      <div class="row">
+        <span class="label">Backend API (DNS - pending)</span>
+        <span class="value url">https://api.soilsista.org</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

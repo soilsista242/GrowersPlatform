@@ -1,6 +1,5 @@
 // packages/backend/src/controllers/farmController.ts
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { farmService } from '../services/farmService';
 import {
   CreateFarmSchema,
@@ -26,6 +25,26 @@ export const farmController = {
       user.role === 'staff' || user.role === 'admin',
     );
     res.json({ farm: { ...farm, overview: farmService.buildOverview(farm) } });
+  },
+
+  async getOverview(req: Request, res: Response) {
+    const user = (req as any).user as { userId: string; role: string };
+    const farm = await farmService.getFarmById(
+      req.params.id,
+      user.userId,
+      user.role === 'staff' || user.role === 'admin',
+    );
+    res.json({ overview: farmService.buildOverview(farm) });
+  },
+
+  async getNeeds(req: Request, res: Response) {
+    const user = (req as any).user as { userId: string; role: string };
+    const farm = await farmService.getFarmById(
+      req.params.id,
+      user.userId,
+      user.role === 'staff' || user.role === 'admin',
+    );
+    res.json({ needs: farmService.buildNeeds(farm) });
   },
 
   async update(req: Request, res: Response) {
