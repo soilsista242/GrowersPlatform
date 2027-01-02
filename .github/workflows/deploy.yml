@@ -1,4 +1,4 @@
-name: Deploy Soil Sista (no-container)
+name: Deploy Soil Sista (no-container, Terraform)
 
 on:
   push:
@@ -7,21 +7,16 @@ on:
 
 permissions:
   id-token: write
-  contents: read
+  contents: write
 
 env:
   AWS_REGION: us-east-1
   ARTIFACT_BUCKET: soilsista-lambda-artifacts-pilot
   WEB_BUCKET: soilsista-web-pilot
-  LAMBDA_FUNCTION: soilsista-backend
-  MIGRATION_FUNCTION: soilsista-migrate
-  MIGRATION_ROLE_ARN: ${{ secrets.LAMBDA_ROLE_ARN }}
-  CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
-  SITE_URL: https://soilsista.org
-  API_URL: https://api.soilsista.org
+  TF_DIR: infrastructure/terraform
 
 jobs:
-  build-and-deploy:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,29 +38,18 @@ jobs:
       - name: Build shared, backend, and static frontend
         run: npm run build
 
-      - name: Package Lambda artifact
+      - name: Package Lambda artifacts
         run: |
           set -euo pipefail
-          rm -rf /tmp/lambda /tmp/lambda.zip
-          mkdir -p /tmp/lambda
+          rm -rf /tmp/lambda /tmp/migration /tmp/lambda.zip /tmp/migration.zip
+          mkdir -p /tmp/lambda /tmp/migration
           cp -r packages/backend/dist packages/backend/node_modules packages/backend/package.json /tmp/lambda/
-          cd /tmp/lambda
-          npm prune --omit=dev
-          zip -qr /tmp/lambda.zip .
-          ls -lh /tmp/lambda.zip
-
-      - name: Package migration Lambda artifact
-        run: |
-          set -euo pipefail
-          rm -rf /tmp/migration /tmp/migration.zip
-          mkdir -p /tmp/migration
           cp -r packages/backend/dist packages/backend/node_modules packages/backend/package.json /tmp/migration/
           cp -r packages/backend/prisma /tmp/migration/
           cp packages/backend/migrate.js /tmp/migration/
-          cd /tmp/migration
-          npm prune --omit=dev
-          zip -qr /tmp/migration.zip .
-          ls -lh /tmp/migration.zip
+          (cd /tmp/lambda && npm prune --omit=dev && zip -qr /tmp/lambda.zip .)
+          (cd /tmp/migration && npm prune --omit=dev && zip -qr /tmp/migration.zip .)
+          ls -lh /tmp/lambda.zip /tmp/migration.zip
 
       - name: Configure AWS credentials (GitHub OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -73,47 +57,41 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Upload and update backend Lambda
+      - name: Deprovision unused resources
+        run: |
+          set -euo pipefail
+          aws lambda delete-function --function-name soilsista-diag >/dev/null 2>&1 || true
+          aws lambda delete-function-url-config --function-name soilsista-backend >/dev/null 2>&1 || true
+
+      - name: Upload Lambda artifacts
         run: |
           set -euo pipefail
           aws s3 cp /tmp/lambda.zip "s3://${ARTIFACT_BUCKET}/lambda/lambda.zip"
-          aws lambda update-function-code \
-            --function-name "${LAMBDA_FUNCTION}" \
-            --s3-bucket "${ARTIFACT_BUCKET}" \
-            --s3-key lambda/lambda.zip
-          aws lambda wait function-updated --function-name "${LAMBDA_FUNCTION}"
+          aws s3 cp /tmp/migration.zip "s3://${ARTIFACT_BUCKET}/migration/migration.zip"
 
-      - name: Upload and update migration Lambda
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.6.3'
+
+      - name: Terraform init/plan/apply
+        working-directory: ${{ env.TF_DIR }}
         run: |
           set -euo pipefail
-          aws s3 cp /tmp/migration.zip "s3://${ARTIFACT_BUCKET}/migration/migration.zip"
-          if aws lambda get-function --function-name "${MIGRATION_FUNCTION}" >/dev/null 2>&1; then
-            aws lambda update-function-code \
-              --function-name "${MIGRATION_FUNCTION}" \
-              --s3-bucket "${ARTIFACT_BUCKET}" \
-              --s3-key migration/migration.zip
-          else
-            aws lambda create-function \
-              --function-name "${MIGRATION_FUNCTION}" \
-              --runtime nodejs20.x \
-              --handler migrate.handler \
-              --role "${MIGRATION_ROLE_ARN}" \
-              --timeout 60 \
-              --architectures x86_64 \
-              --s3-bucket "${ARTIFACT_BUCKET}" \
-              --s3-key migration/migration.zip
-          fi
-          aws lambda wait function-updated --function-name "${MIGRATION_FUNCTION}"
-          aws lambda update-function-configuration \
-            --function-name "${MIGRATION_FUNCTION}" \
-            --timeout 60 \
-            --environment "Variables={DATABASE_URL=${{ secrets.DB_URL }}}"
+          terraform fmt -recursive
+          terraform init -input=false
+          terraform validate
+          terraform plan -input=false -auto-approve \
+            -var "backend_zip=/tmp/lambda.zip" \
+            -var "migration_zip=/tmp/migration.zip"
+          terraform apply -input=false -auto-approve \
+            -var "backend_zip=/tmp/lambda.zip" \
+            -var "migration_zip=/tmp/migration.zip"
 
       - name: Run database migration
         run: |
           set -euo pipefail
           aws lambda invoke \
-            --function-name "${MIGRATION_FUNCTION}" \
+            --function-name soilsista-migration \
             --payload '{"action":"migrate"}' \
             --cli-binary-format raw-in-base64-out \
             /tmp/migration-result.json
@@ -132,14 +110,23 @@ jobs:
       - name: Invalidate CloudFront
         run: |
           set -euo pipefail
-          aws cloudfront create-invalidation \
-            --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
-            --paths "/*"
+          DISTRIBUTION_ID=$(terraform -chdir="${TF_DIR}" output -raw cloudfront_distribution_id)
+          aws cloudfront create-invalidation --distribution-id "${DISTRIBUTION_ID}" --paths "/*"
 
       - name: Verify health and frontend
         run: |
           set -euo pipefail
-          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "${API_URL}/health"
+          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "https://api.soilsista.org/health"
           echo
-          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "${SITE_URL}/" -o /dev/null
+          curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "https://soilsista.org/" -o /dev/null
           echo "Deployment verified"
+
+      - name: Persist Terraform state
+        run: |
+          set -euo pipefail
+          git add -f infrastructure/terraform/terraform.tfstate
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions" -c user.email="github-actions@github.com" \
+              commit -m "chore(terraform): update state [skip ci]"
+            git push
+          fi
