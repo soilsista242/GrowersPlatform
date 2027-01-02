@@ -12,8 +12,6 @@ variable "environment" { default = "pilot" }
 variable "db_name" { default = "soilsista" }
 variable "db_username" { default = "soilsista" }
 variable "db_password" { default = "changeme-in-secrets" }
-variable "jwt_access_secret" { default = "" }
-variable "jwt_refresh_secret" { default = "" }
 variable "frontend_domain" { default = null }
 
 provider "aws" { region = var.aws_region }
@@ -144,7 +142,7 @@ resource "aws_db_instance" "main" {
   skip_final_snapshot    = true
   tags                   = { Name = "${var.project}-db" }
   lifecycle {
-    ignore_changes = [vpc_security_group_ids]
+    ignore_changes = [vpc_security_group_ids, password]
   }
 }
 
@@ -182,6 +180,10 @@ resource "aws_secretsmanager_secret" "db" {
 resource "aws_secretsmanager_secret_version" "db" {
   secret_id     = aws_secretsmanager_secret.db.id
   secret_string = "postgresql://${var.db_username}:${var.db_password}@${aws_db_instance.main.endpoint}:5432/${var.db_name}"
+
+  lifecycle {
+    ignore_changes = [secret_string]
+  }
 }
 
 resource "aws_secretsmanager_secret" "jwt" {
@@ -191,9 +193,13 @@ resource "aws_secretsmanager_secret" "jwt" {
 resource "aws_secretsmanager_secret_version" "jwt" {
   secret_id = aws_secretsmanager_secret.jwt.id
   secret_string = jsonencode({
-    JWT_ACCESS_SECRET  = var.jwt_access_secret != "" ? var.jwt_access_secret : "dev-access-secret-change-me"
-    JWT_REFRESH_SECRET = var.jwt_refresh_secret != "" ? var.jwt_refresh_secret : "dev-refresh-secret-change-me"
+    JWT_ACCESS_SECRET  = var.db_password != "changeme-in-secrets" ? var.db_password : "dev-access-secret-change-me"
+    JWT_REFRESH_SECRET = var.db_password != "changeme-in-secrets" ? var.db_password : "dev-refresh-secret-change-me"
   })
+
+  lifecycle {
+    ignore_changes = [secret_string]
+  }
 }
 
 variable "bedrock_model_id" { default = "anthropic.claude-3-haiku-20240307-v1:0" }
