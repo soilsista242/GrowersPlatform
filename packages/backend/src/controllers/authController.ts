@@ -32,6 +32,14 @@ export const authController = {
     res.json({ user });
   },
 
+  async forgotPassword(req: Request, res: Response) {
+    const body = z.object({ email: z.string().email('Invalid email address') }).parse(req.body);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`Password reset requested for ${body.email}`);
+    }
+    res.json({ ok: true });
+  },
+
   async logout(req: Request, res: Response) {
     await authService.clearAuthCookies(res);
     res.json({ ok: true });

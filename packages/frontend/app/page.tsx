@@ -1,24 +1,17 @@
 // packages/frontend/app/page.tsx
 import {
-  Activity,
   ArrowUpRight,
   BarChart3,
   Check,
   ClipboardList,
-  Droplets,
   FileDown,
-  FileText,
   Globe,
-  Layers,
   Leaf,
   ListChecks,
   Map,
-  Ruler,
   Satellite,
   ShieldCheck,
   Sprout,
-  Carrot,
-  Wheat,
   TreePine,
 } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
@@ -75,40 +68,6 @@ const STEPS = [
   { icon: Map, title: 'Map', text: 'Draw your boundary and classify land-use areas on satellite imagery.' },
   { icon: BarChart3, title: 'Review', text: 'Receive your auto-generated Farm Overview and Needs Summary.' },
 ];
-
-const LAND_USE = [
-  { label: 'Coconut', value: '42%', percent: 42, icon: TreePine, tone: 'bg-slate-500' },
-  { label: 'Vegetables', value: '31%', percent: 31, icon: Carrot, tone: 'bg-slate-300' },
-  { label: 'Fallow', value: '27%', percent: 27, icon: Wheat, tone: 'bg-slate-200' },
-];
-
-function LandUse() {
-  return (
-    <div className="border border-slate-200 p-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Land use</p>
-        <Layers className="h-4 w-4 text-slate-500" />
-      </div>
-      <div className="mt-3 flex h-3 overflow-hidden border border-slate-200">
-        {LAND_USE.map((item) => (
-          <div key={item.label} className={`h-full ${item.tone}`} style={{ width: `${item.percent}%` }} />
-        ))}
-      </div>
-      <ul className="mt-3 space-y-2">
-        {LAND_USE.map((item) => {
-          const Icon = item.icon;
-          return (
-            <li key={item.label} className="flex items-center gap-2 text-[11px] text-slate-600">
-              <Icon className="h-3.5 w-3.5 shrink-0 text-emerald-900" />
-              <span className="flex-1">{item.label}</span>
-              <span className="font-semibold tabular-nums text-slate-900">{item.value}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
 
 function ProductPreview() {
   return (

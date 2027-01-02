@@ -1,5 +1,5 @@
 // packages/frontend/lib/api.ts
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 export async function apiFetch(path: string, opts: RequestInit = {}) {
   const res = await fetch(`${API_URL}${path}`, {
@@ -18,6 +18,7 @@ export async function apiFetch(path: string, opts: RequestInit = {}) {
 export const authApi = {
   register: (body: any) => apiFetch('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: any) => apiFetch('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  forgotPassword: (body: any) => apiFetch('/auth/forgot-password', { method: 'POST', body: JSON.stringify(body) }),
   logout: () => apiFetch('/auth/logout', { method: 'POST' }),
   refresh: () => apiFetch('/auth/refresh', { method: 'POST' }),
   me: () => apiFetch('/auth/me'),

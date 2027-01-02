@@ -32,6 +32,7 @@ app.use(requestId);
 app.use(responseLogger);
 
 app.get('/health', async (_req, res) => {
+  const started = Date.now();
   let dbStatus = 'disconnected';
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -42,7 +43,11 @@ app.get('/health', async (_req, res) => {
   res.json({
     ok: dbStatus === 'connected',
     service: 'soilsista-backend',
+    version: '1.0.0',
     database: dbStatus,
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+    responseTimeMs: Date.now() - started,
   });
 });
 

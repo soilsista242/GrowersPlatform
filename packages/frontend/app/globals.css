@@ -2,9 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #__next {
+html,
+body,
+#__next {
   height: 100%;
 }
+
 body {
-  @apply bg-slate-50 text-slate-900;
+  @apply bg-white text-slate-900;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: 5rem;
+}
+
+::selection {
+  background: #064e3b;
+  color: #ffffff;
 }

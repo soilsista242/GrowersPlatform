@@ -11,7 +11,7 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 export function Button({ className = '', variant = 'primary', size = 'md', disabled, loading, asChild, children, ...props }: ButtonProps) {
   const base = 'inline-flex items-center justify-center rounded-lg font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-offset-2';
   const variants: Record<string, string> = {
-    primary: 'bg-slate-900 text-white focus:ring-slate-900 hover:bg-slate-800',
+    primary: 'bg-emerald-900 text-white focus:ring-emerald-900 hover:bg-emerald-800',
     secondary: 'bg-slate-100 text-slate-900 focus:ring-slate-200 hover:bg-slate-200',
     outline: 'border border-slate-300 bg-transparent text-slate-900 focus:ring-slate-400 hover:bg-slate-50',
     ghost: 'bg-transparent text-slate-600 focus:ring-slate-300 hover:bg-slate-100',
@@ -110,10 +110,10 @@ export function Stepper({ current, steps }: StepperProps) {
             <React.Fragment key={step.label}>
               <div className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                 completed
-                  ? 'bg-green-100 text-green-800'
+                  ? 'border border-emerald-900 text-emerald-900'
                   : active
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-500'
+                    ? 'border border-slate-900 text-slate-900'
+                    : 'border border-slate-300 text-slate-500'
               }`}>
                 {step.label}
               </div>
@@ -130,10 +130,10 @@ type BadgeProps = { children: React.ReactNode; variant?: 'success' | 'warning' |
 
 export function Badge({ children, variant = 'default', className = '' }: BadgeProps) {
   const variants: Record<string, string> = {
-    default: 'bg-slate-100 text-slate-700',
-    success: 'bg-green-100 text-green-800',
-    warning: 'bg-amber-100 text-amber-800',
-    info: 'bg-blue-100 text-blue-800',
+    default: 'border border-slate-300 text-slate-700',
+    success: 'border border-emerald-900/30 text-emerald-900',
+    warning: 'border border-amber-900/30 text-amber-900',
+    info: 'border border-slate-900/30 text-slate-900',
   };
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${variants[variant]} ${className}`}>
