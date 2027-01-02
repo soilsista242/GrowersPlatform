@@ -15,6 +15,7 @@ env:
   WEB_BUCKET: soilsista-web-pilot
   LAMBDA_FUNCTION: soilsista-backend
   MIGRATION_FUNCTION: soilsista-migrate
+  MIGRATION_ROLE_ARN: ${{ secrets.LAMBDA_ROLE_ARN }}
   CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
   SITE_URL: https://soilsista.org
   API_URL: https://api.soilsista.org
@@ -86,10 +87,22 @@ jobs:
         run: |
           set -euo pipefail
           aws s3 cp /tmp/migration.zip "s3://${ARTIFACT_BUCKET}/migration/migration.zip"
-          aws lambda update-function-code \
-            --function-name "${MIGRATION_FUNCTION}" \
-            --s3-bucket "${ARTIFACT_BUCKET}" \
-            --s3-key migration/migration.zip
+          if aws lambda get-function --function-name "${MIGRATION_FUNCTION}" >/dev/null 2>&1; then
+            aws lambda update-function-code \
+              --function-name "${MIGRATION_FUNCTION}" \
+              --s3-bucket "${ARTIFACT_BUCKET}" \
+              --s3-key migration/migration.zip
+          else
+            aws lambda create-function \
+              --function-name "${MIGRATION_FUNCTION}" \
+              --runtime nodejs20.x \
+              --handler migrate.handler \
+              --role "${MIGRATION_ROLE_ARN}" \
+              --timeout 60 \
+              --architectures x86_64 \
+              --s3-bucket "${ARTIFACT_BUCKET}" \
+              --s3-key migration/migration.zip
+          fi
           aws lambda wait function-updated --function-name "${MIGRATION_FUNCTION}"
           aws lambda update-function-configuration \
             --function-name "${MIGRATION_FUNCTION}" \
