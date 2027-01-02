@@ -21,7 +21,7 @@ const METRICS = [
   { icon: Sprout, value: '25', label: 'Pilot farms' },
   { icon: Globe, value: '6', label: 'Caribbean islands' },
   { icon: Satellite, value: '100%', label: 'Satellite-first' },
-  { icon: ListChecks, value: '3', label: 'Steps to overview' },
+  { icon: ListChecks, value: '4', label: 'Steps to overview' },
 ];
 
 const FEATURES = [
@@ -64,35 +64,79 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  { icon: ClipboardList, title: 'Register', text: 'Create an account and enter your farm details.' },
-  { icon: Map, title: 'Map', text: 'Draw your boundary and classify land-use areas on satellite imagery.' },
-  { icon: BarChart3, title: 'Review', text: 'Receive your auto-generated Farm Overview and Needs Summary.' },
+  {
+    icon: Satellite,
+    title: 'Satellite',
+    text: 'Capture high-resolution imagery of your parcel and let the platform orient the map to your boundary.',
+  },
+  {
+    icon: Map,
+    title: 'Boundary',
+    text: 'Trace the property line once and classify land-use areas with precise acreage calculations.',
+  },
+  {
+    icon: Sprout,
+    title: 'Farm',
+    text: 'Review the auto-generated Farm Overview, soil and water profile, and land-use mix in one place.',
+  },
+  {
+    icon: ListChecks,
+    title: 'Action',
+    text: 'Get prioritized follow-ups like irrigation timing and soil tests, then track them to completion.',
+  },
 ];
 
 function ProductPreview() {
   return (
     <div className="relative">
-      <svg viewBox="0 0 420 320" className="h-auto w-full" role="img" aria-label="Farm boundary map">
-        <rect width="420" height="320" fill="transparent" />
-        <path d="M0 60C60 40 120 80 180 65S300 40 420 75V320H0Z" fill="#e4e9d9" opacity="0.6" />
-        <path d="M0 150C60 130 120 180 180 160S300 135 420 170V320H0Z" fill="#d4ddc9" opacity="0.6" />
-        <path
-          d="M70 200L140 150L220 170L280 225L210 250L130 240Z"
-          fill="none"
-          stroke="#0f172a"
-          strokeWidth="3"
-          strokeDasharray="8 6"
-        />
-        <circle cx="220" cy="170" r="6" fill="#f59e0b" stroke="#0f172a" strokeWidth="2" />
-        <text x="24" y="300" fill="#334155" fontSize="11" fontWeight="600">
-          12.4 acres
-        </text>
-      </svg>
-      {/* floating callouts */}
-      <div className="pointer-events-none absolute left-0 top-4 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold shadow-sm">Land Use: 42% Coconut, 31% Vegetables, 27% Fallow</div>
-      <div className="pointer-events-none absolute right-0 top-12 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold shadow-sm">Soil Type: Loam</div>
-      <div className="pointer-events-none absolute left-4 bottom-16 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold shadow-sm">Water: Ground</div>
-      <div className="pointer-events-none absolute right-4 bottom-4 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold shadow-sm">Needs Summary</div>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -translate-y-3 rounded-[2rem] bg-gradient-to-b from-emerald-100/70 via-amber-50/50 to-slate-100/70"
+      />
+      <div className="relative rounded-[2rem] bg-gradient-to-b from-slate-50/90 to-emerald-50/70 p-4 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.55)] sm:p-6">
+        <svg viewBox="0 0 420 320" className="h-auto w-full" role="img" aria-label="Farm boundary map">
+          <defs>
+            <linearGradient id="land-a" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#e6ebd6" />
+              <stop offset="100%" stopColor="#c9d6b0" />
+            </linearGradient>
+            <linearGradient id="land-b" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d7dfC2" />
+              <stop offset="100%" stopColor="#b7c89d" />
+            </linearGradient>
+          </defs>
+          <path d="M-30 96C20 48 96 26 172 54s128-30 196 12c54 32 40 116-16 150-48 28-120 44-196 26-92-22-158-4-212-28C-48 150-44 116-30 96Z" fill="url(#land-a)" />
+          <path d="M-20 178C48 148 120 186 190 164s140-28 210 6 40 92-42 120c-88 30-176 6-262-18-70-20-96-52-88-92Z" fill="url(#land-b)" opacity="0.95" />
+          <path d="M70 200L140 150L220 170L280 225L210 250L130 240Z" fill="none" stroke="#0f172a" strokeWidth="3" strokeDasharray="8 6" strokeLinejoin="round" />
+          <circle cx="220" cy="170" r="6" fill="#f59e0b" stroke="#0f172a" strokeWidth="2" />
+          <text x="24" y="300" fill="#334155" fontSize="11" fontWeight="600">
+            12.4 acres
+          </text>
+        </svg>
+
+        <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
+          Land Use: 42% Coconut, 31% Vegetables, 27% Fallow
+        </div>
+        <div className="pointer-events-none absolute right-4 top-14 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
+          Soil Type: Loam
+        </div>
+        <div className="pointer-events-none absolute bottom-20 left-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
+          Water: Ground
+        </div>
+        <div className="pointer-events-none absolute bottom-4 right-4 max-w-[15rem] rounded-2xl bg-white/95 p-2.5 shadow-sm">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
+            <ListChecks className="h-3.5 w-3.5 text-emerald-900" /> Needs Summary
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">
+              Irrigation due soon
+            </span>
+            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-900">
+              Soil test completed
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -111,9 +155,14 @@ export default function Home() {
                 Soil Sista pilot
                 <span className="h-px w-6 bg-slate-900/20" aria-hidden="true" />
                 25 farms
+                <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  Open cohort
+                </span>
               </p>
               <h1 className="mt-6 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-                Farm intelligence, mapped from the soil up.
+                Farm intelligence,
+                <br className="hidden lg:block" />
+                mapped from the soil up.
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">
                 Map land boundaries using satellite imagery and generate instant Farm Overviews and
@@ -126,7 +175,7 @@ export default function Home() {
                 <AuthButton
                   mode="login"
                   showIcon={false}
-                  className="border border-slate-300 bg-white px-8 py-3.5 text-base text-slate-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50"
+                  className="border border-[#D1D5DB] bg-slate-50 px-8 py-3.5 text-base text-slate-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9CA3AF] hover:bg-white"
                 >
                   Log in
                 </AuthButton>
@@ -195,18 +244,25 @@ export default function Home() {
             <div className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-600">Process</p>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">How it works</h2>
-              <p className="mt-4 text-lg text-slate-600">Three simple steps to get your farm on the platform.</p>
+              <p className="mt-4 text-lg text-slate-600">
+                Four steps from satellite image to a prioritized action plan.
+              </p>
             </div>
-            <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
+            <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(({ icon: Icon, title, text }, index) => (
-                <div key={title} className="group relative border-t-2 border-t-slate-900/20 bg-gradient-to-b from-white to-slate-50 p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
+                <div
+                  key={title}
+                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg"
+                >
                   <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center border border-slate-200 bg-white text-emerald-900">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-900 text-white shadow-sm">
                       <Icon className="h-5 w-5" />
                     </span>
-                    <span className="text-sm font-semibold tabular-nums text-slate-400">0{index + 1}</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                      0{index + 1}
+                    </span>
                   </div>
-                  <h3 className="mt-4 text-xl font-semibold text-slate-900">{title}</h3>
+                  <h3 className="mt-4 text-lg font-semibold text-slate-900">{title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
                 </div>
               ))}
@@ -236,7 +292,7 @@ export default function Home() {
                   <AuthButton
                     mode="login"
                     showIcon={false}
-                    className="border border-slate-300 bg-white px-8 py-3.5 text-base text-slate-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50"
+                    className="border border-[#D1D5DB] bg-slate-50 px-8 py-3.5 text-base text-slate-900 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9CA3AF] hover:bg-white"
                   >
                     Log in
                   </AuthButton>

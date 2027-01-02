@@ -39,18 +39,20 @@ export function SiteHeader({ variant = 'default' }: { variant?: 'default' | 'ove
     <header className={`${variant === 'overlay' ? 'fixed inset-x-0 top-0 bg-white/80 backdrop-blur-md' : 'sticky top-0 bg-white'} z-40 border-b border-slate-200`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Soil Sista home">
-          <span className="flex h-8 w-8 items-center justify-center text-emerald-900">
+          <span className="flex h-9 w-9 items-center justify-center text-emerald-900">
             <Leaf className="h-5 w-5" />
           </span>
-          <span className="text-lg font-semibold tracking-tight">Soil Sista</span>
+          <span className="text-xl font-semibold tracking-tight">Soil Sista</span>
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-6 md:flex" aria-label="Primary">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-slate-600 transition-colors hover:text-emerald-900"
+              className={`relative text-sm font-medium transition-colors hover:text-emerald-900 after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-emerald-900 after:transition-all hover:after:w-full ${
+                pathname === link.href ? 'text-emerald-900' : 'text-slate-600'
+              }`}
             >
               {link.label}
             </Link>
@@ -61,14 +63,14 @@ export function SiteHeader({ variant = 'default' }: { variant?: 'default' | 'ove
           <button
             type="button"
             onClick={() => openAuth('login')}
-            className="hidden text-sm font-medium text-slate-600 transition-colors hover:text-emerald-900 sm:inline"
+            className="hidden rounded-full border border-[#D1D5DB] bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-900 transition-colors hover:bg-white sm:inline"
           >
             Log in
           </button>
           <button
             type="button"
             onClick={() => openAuth('register')}
-            className="inline-flex items-center gap-1.5 bg-emerald-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-900 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
           >
             Get started <ArrowRight className="h-4 w-4" />
           </button>
