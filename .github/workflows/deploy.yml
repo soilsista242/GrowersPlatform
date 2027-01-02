@@ -29,6 +29,9 @@ jobs:
       - name: Install dependencies
         run: npm install --workspaces
 
+      - name: Build shared package
+        run: npm run build --workspace=@soilsista/shared
+
       - name: Lint, typecheck, and test
         run: |
           npm run lint
