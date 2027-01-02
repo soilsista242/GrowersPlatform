@@ -12,6 +12,8 @@ variable "environment" { default = "pilot" }
 variable "db_name" { default = "soilsista" }
 variable "db_username" { default = "soilsista" }
 variable "db_password" { default = "changeme-in-secrets" }
+variable "jwt_access_secret" { default = "" }
+variable "jwt_refresh_secret" { default = "" }
 variable "frontend_domain" { default = null }
 
 provider "aws" { region = var.aws_region }
@@ -189,8 +191,8 @@ resource "aws_secretsmanager_secret" "jwt" {
 resource "aws_secretsmanager_secret_version" "jwt" {
   secret_id = aws_secretsmanager_secret.jwt.id
   secret_string = jsonencode({
-    JWT_ACCESS_SECRET  = var.db_password != "changeme-in-secrets" ? var.db_password : "dev-access-secret-change-me"
-    JWT_REFRESH_SECRET = var.db_password != "changeme-in-secrets" ? var.db_password : "dev-refresh-secret-change-me"
+    JWT_ACCESS_SECRET  = var.jwt_access_secret != "" ? var.jwt_access_secret : "dev-access-secret-change-me"
+    JWT_REFRESH_SECRET = var.jwt_refresh_secret != "" ? var.jwt_refresh_secret : "dev-refresh-secret-change-me"
   })
 }
 

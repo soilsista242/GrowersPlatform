@@ -82,10 +82,16 @@ jobs:
           terraform validate
           terraform plan -input=false -auto-approve \
             -var "backend_zip=/tmp/lambda.zip" \
-            -var "migration_zip=/tmp/migration.zip"
+            -var "migration_zip=/tmp/migration.zip" \
+            -var "db_password=${{ secrets.DB_PASSWORD }}" \
+            -var "jwt_access_secret=${{ secrets.JWT_ACCESS_SECRET }}" \
+            -var "jwt_refresh_secret=${{ secrets.JWT_REFRESH_SECRET }}"
           terraform apply -input=false -auto-approve \
             -var "backend_zip=/tmp/lambda.zip" \
-            -var "migration_zip=/tmp/migration.zip"
+            -var "migration_zip=/tmp/migration.zip" \
+            -var "db_password=${{ secrets.DB_PASSWORD }}" \
+            -var "jwt_access_secret=${{ secrets.JWT_ACCESS_SECRET }}" \
+            -var "jwt_refresh_secret=${{ secrets.JWT_REFRESH_SECRET }}"
 
       - name: Run database migration
         run: |
