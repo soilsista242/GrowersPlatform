@@ -63,14 +63,14 @@ export function SiteHeader({ variant = 'default' }: { variant?: 'default' | 'ove
           <button
             type="button"
             onClick={() => openAuth('login')}
-            className="hidden rounded-full border border-[#D1D5DB] bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-900 transition-colors hover:bg-white sm:inline"
+            className="hidden border border-[#D1D5DB] bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-900 transition-colors hover:bg-white sm:inline"
           >
             Log in
           </button>
           <button
             type="button"
             onClick={() => openAuth('register')}
-            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-900 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+            className="inline-flex items-center gap-1.5 bg-emerald-900 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
           >
             Get started <ArrowRight className="h-4 w-4" />
           </button>

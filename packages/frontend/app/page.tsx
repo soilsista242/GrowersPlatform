@@ -89,52 +89,46 @@ const STEPS = [
 function ProductPreview() {
   return (
     <div className="relative">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 -translate-y-3 rounded-[2rem] bg-gradient-to-b from-emerald-100/70 via-amber-50/50 to-slate-100/70"
-      />
-      <div className="relative rounded-[2rem] bg-gradient-to-b from-slate-50/90 to-emerald-50/70 p-4 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.55)] sm:p-6">
-        <svg viewBox="0 0 420 320" className="h-auto w-full" role="img" aria-label="Farm boundary map">
-          <defs>
-            <linearGradient id="land-a" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#e6ebd6" />
-              <stop offset="100%" stopColor="#c9d6b0" />
-            </linearGradient>
-            <linearGradient id="land-b" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#d7dfC2" />
-              <stop offset="100%" stopColor="#b7c89d" />
-            </linearGradient>
-          </defs>
-          <path d="M-30 96C20 48 96 26 172 54s128-30 196 12c54 32 40 116-16 150-48 28-120 44-196 26-92-22-158-4-212-28C-48 150-44 116-30 96Z" fill="url(#land-a)" />
-          <path d="M-20 178C48 148 120 186 190 164s140-28 210 6 40 92-42 120c-88 30-176 6-262-18-70-20-96-52-88-92Z" fill="url(#land-b)" opacity="0.95" />
-          <path d="M70 200L140 150L220 170L280 225L210 250L130 240Z" fill="none" stroke="#0f172a" strokeWidth="3" strokeDasharray="8 6" strokeLinejoin="round" />
-          <circle cx="220" cy="170" r="6" fill="#f59e0b" stroke="#0f172a" strokeWidth="2" />
-          <text x="24" y="300" fill="#334155" fontSize="11" fontWeight="600">
-            12.4 acres
-          </text>
-        </svg>
+      <svg viewBox="0 0 420 320" className="h-auto w-full" role="img" aria-label="Farm boundary map">
+        <defs>
+          <linearGradient id="land-a" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#e6ebd6" />
+            <stop offset="100%" stopColor="#c9d6b0" />
+          </linearGradient>
+          <linearGradient id="land-b" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#d7dfc2" />
+            <stop offset="100%" stopColor="#b7c89d" />
+          </linearGradient>
+        </defs>
+        <path d="M-30 96C20 48 96 26 172 54s128-30 196 12c54 32 40 116-16 150-48 28-120 44-196 26-92-22-158-4-212-28C-48 150-44 116-30 96Z" fill="url(#land-a)" />
+        <path d="M-20 178C48 148 120 186 190 164s140-28 210 6 40 92-42 120c-88 30-176 6-262-18-70-20-96-52-88-92Z" fill="url(#land-b)" opacity="0.95" />
+        <path d="M70 200L140 150L220 170L280 225L210 250L130 240Z" fill="none" stroke="#0f172a" strokeWidth="3" strokeDasharray="8 6" strokeLinejoin="round" />
+        <circle cx="220" cy="170" r="6" fill="#f59e0b" stroke="#0f172a" strokeWidth="2" />
+        <text x="24" y="300" fill="#334155" fontSize="11" fontWeight="600">
+          12.4 acres
+        </text>
+      </svg>
 
-        <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
-          Land Use: 42% Coconut, 31% Vegetables, 27% Fallow
+      <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
+        Land Use: 42% Coconut, 31% Vegetables, 27% Fallow
+      </div>
+      <div className="pointer-events-none absolute right-4 top-14 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
+        Soil Type: Loam
+      </div>
+      <div className="pointer-events-none absolute bottom-20 left-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
+        Water: Ground
+      </div>
+      <div className="pointer-events-none absolute bottom-4 right-4 max-w-[15rem] rounded-2xl bg-white/95 p-2.5 shadow-sm">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
+          <ListChecks className="h-3.5 w-3.5 text-emerald-900" /> Needs Summary
         </div>
-        <div className="pointer-events-none absolute right-4 top-14 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
-          Soil Type: Loam
-        </div>
-        <div className="pointer-events-none absolute bottom-20 left-4 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold shadow-sm">
-          Water: Ground
-        </div>
-        <div className="pointer-events-none absolute bottom-4 right-4 max-w-[15rem] rounded-2xl bg-white/95 p-2.5 shadow-sm">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-900">
-            <ListChecks className="h-3.5 w-3.5 text-emerald-900" /> Needs Summary
-          </div>
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">
-              Irrigation due soon
-            </span>
-            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-900">
-              Soil test completed
-            </span>
-          </div>
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">
+            Irrigation due soon
+          </span>
+          <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-900">
+            Soil test completed
+          </span>
         </div>
       </div>
     </div>
